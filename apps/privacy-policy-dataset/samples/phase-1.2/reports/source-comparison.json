@@ -1,0 +1,94 @@
+{
+  "checked": 8,
+  "matched": 8,
+  "results": [
+    {
+      "app_id": "1477568586",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/nathanhosselton/Fabled/master/Privacy-Policy.md",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "cn",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "cn",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 5,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 5,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6740208994",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/Roenbaeck/tubeist/main/AppStore/Website/privacy-policy.html",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 36,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6770509865",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/JunNakarai/CloudTape/main/docs/privacy-policy.html",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 10,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6812269598",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/docs/privacy.html",
+      "method": "agent_plan",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "status": "matched",
+      "source_blocks": 165,
+      "unmatched_blocks": 0
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
-import { permission, Issue } from '../model.ts'
+import { reviewedSources, Issue } from '../model.ts'
 import { Network, safeTransport } from '../network.ts'
 import { exclusive, report } from '../store.ts'
 import { Dataset } from '../storage/legal.ts'
@@ -14,6 +14,7 @@ import { chartKey, chartType, storefront, type Chart } from '../validators/legal
 import { compareLegal } from '../reporting/compare.ts'
 import { statistics, writeReports } from '../reporting/summary.ts'
 import { pool, runChart } from './queue.ts'
+import { activeAgentChart, stageChart } from '../agent/chart.ts'
 
 const pkg = fileURLToPath(new URL('../../', import.meta.url)),
   caller = (p: string) => (isAbsolute(p) ? p : resolve(process.env.INIT_CWD ?? process.cwd(), p))
@@ -40,6 +41,7 @@ async function main() {
       'max-pages': { type: 'string' },
       all: { type: 'boolean' },
       next: { type: 'boolean' },
+      agent: { type: 'boolean' },
       input: { type: 'string' },
       kind: { type: 'string' },
       config: { type: 'string' },
@@ -62,6 +64,8 @@ async function main() {
   const sample = command === 'sample' || v.samples,
     root = v.data ? caller(v.data) : sample ? join(pkg, 'samples', 'phase-1.1', 'data') : join(pkg, 'data'),
     reports = v.reports ? caller(v.reports) : join(dirname(root), 'reports')
+  if (v.agent && (!['run', 'retry'].includes(command) || !v.next || sample || v.force || v.all))
+    throw new Issue('agent_chart_requires_run_next')
   const rightsPath = v.rights
     ? caller(v.rights)
     : join(pkg, sample ? 'samples/phase-1.1/rights.json' : 'sources/rights.json')
@@ -77,16 +81,16 @@ async function main() {
   const limit = integer(v.limit, options.limit, 1, 100),
     concurrency = integer(v.concurrency, options.concurrency, 1, 12),
     dry = !!v['dry-run']
+  const access = reviewedSources(JSON.parse(await readFile(rightsPath, 'utf8')))
   const network = new Network(
     safeTransport(z.enum(['system', 'public-doh']).parse(v.dns ?? 'system') === 'public-doh'),
-    options.source_approvals.some((a) => a.source === 'apple-lookup') ? 3200 : 1100
+    options.source_approvals.some((a) => a.source === 'apple-lookup') ? 3200 : 1100,
+    { allowFetch: url => !access.restricted.some(r => r.url === url && !r.allow_fetch) }
   )
-  const grants = z.array(permission).parse(JSON.parse(await readFile(rightsPath, 'utf8')))
-  if (new Set(grants.map((g) => g.url)).size !== grants.length) throw new Issue('duplicate_grant')
   const opts: RunOptions = {
     adapter: new AppleCharts(network, options.source_approvals),
     network,
-    grants,
+    ...access,
     browser: !!v.browser,
     sites: options.website_permissions,
     metadataRights: options.source_approvals.find((s) => s.source === 'apple-lookup')?.evidence,
@@ -166,7 +170,14 @@ async function main() {
       if (mode === 'retry') return ['partial', 'failed', 'blocked'].includes(state)
       return v.force || state === 'pending' || state === 'running'
     })
-    const batch = v.next ? jobs.slice(0, 1) : jobs
+    const active = activeAgentChart(db)
+    if (active && !v.agent && ['run', 'resume', 'fetch', 'refresh', 'retry'].includes(command))
+      throw new Issue('resume_agent_chart_first')
+    const batch = v.next
+      ? v.agent && active && jobs.some((c) => chartKey(c) === chartKey(active))
+        ? [active]
+        : jobs.slice(0, 1)
+      : jobs
     // A region in a resuming or retrying chart is owned by that chart's checkpoint.
     const scheduled = new Set<string>()
     if (mode !== 'run')
@@ -194,6 +205,8 @@ async function main() {
         planned_regions: rows.length,
         planned_charts: command === 'refresh' || command === 'fetch' ? [] : batch
       }
+    if (v.agent)
+      return batch.length ? stageChart(db, batch[0], opts, limit, reports, command === 'retry') : null
     if (rows.length)
       await pool(rows, concurrency, (a) =>
         processRegion(

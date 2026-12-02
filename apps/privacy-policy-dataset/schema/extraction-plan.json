@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "app_id": {
+      "type": "string",
+      "pattern": "^[1-9]\\d{0,18}$"
+    },
+    "storefront": {
+      "type": "string",
+      "enum": [
+        "us",
+        "cn"
+      ]
+    },
+    "schema_version": {
+      "type": "number",
+      "const": 1
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "snapshot_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "resolved_url": {
+      "type": "string"
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "privacy_policy",
+        "terms_of_service",
+        "terms_of_use",
+        "user_agreement",
+        "custom_eula",
+        "combined_legal_document",
+        "cookie_policy",
+        "refund_policy",
+        "subscription_terms",
+        "data_processing_agreement",
+        "community_guidelines",
+        "acceptable_use_policy"
+      ]
+    },
+    "included_types": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "privacy_policy",
+          "terms_of_service",
+          "terms_of_use",
+          "user_agreement",
+          "custom_eula",
+          "cookie_policy",
+          "refund_policy",
+          "subscription_terms",
+          "data_processing_agreement",
+          "community_guidelines",
+          "acceptable_use_policy"
+        ]
+      }
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "app_specific",
+        "company_wide",
+        "unknown"
+      ]
+    },
+    "language": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(?:-[a-z0-9]+)*(?:,\\s*[a-z]{2,3}(?:-[a-z0-9]+)*)*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "selected_block_ids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[a-f0-9]{64}\\/)?b[1-9]\\d*$"
+      }
+    },
+    "excluded_block_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:[a-f0-9]{64}\\/)?b[1-9]\\d*$"
+      }
+    },
+    "effective_date": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "last_updated_date": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "type",
+              "scope",
+              "boundary",
+              "language",
+              "date"
+            ]
+          },
+          "block_id": {
+            "type": "string",
+            "pattern": "^(?:[a-f0-9]{64}\\/)?b[1-9]\\d*$"
+          }
+        },
+        "required": [
+          "purpose",
+          "block_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "completeness": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "uncertain"
+      ]
+    },
+    "needs_review": {
+      "type": "boolean"
+    },
+    "review_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "app_id",
+    "storefront",
+    "schema_version",
+    "snapshot_id",
+    "snapshot_hash",
+    "source_url",
+    "resolved_url",
+    "document_type",
+    "included_types",
+    "scope",
+    "language",
+    "title",
+    "selected_block_ids",
+    "excluded_block_ids",
+    "effective_date",
+    "last_updated_date",
+    "evidence",
+    "completeness",
+    "needs_review",
+    "review_reason"
+  ],
+  "additionalProperties": false
+}

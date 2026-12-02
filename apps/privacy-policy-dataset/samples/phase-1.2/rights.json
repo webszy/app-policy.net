@@ -1,0 +1,102 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+    "license": "AGPL-3.0",
+    "attribution": "Dimillian/IceCubesApp contributors",
+    "evidence": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    }
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+    "license": "AGPL-3.0",
+    "attribution": "Dimillian/IceCubesApp contributors",
+    "evidence": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    }
+  },
+  {
+    "url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/docs/privacy.html",
+    "license": "MIT",
+    "attribution": "Copyright (c) 2026 Chen Zhenkang",
+    "evidence": "https://github.com/banmu123/BrewPing/blob/4eec31d2191e5200042eb8aa5f9f4b2153db36ba/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/LICENSE",
+      "sha256": "2daa1edf6e1706ef112bd0edbf66a90392c8808f6e7b6bb054ff3ed1d5dbd3ff"
+    }
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Roenbaeck/tubeist/main/AppStore/Website/privacy-policy.html",
+    "license": "MIT",
+    "attribution": "Copyright (c) 2024 Lars Rönnbäck",
+    "evidence": "https://github.com/Roenbaeck/tubeist/blob/7ecaeed3628df251d915aa8a43432c2f154eb8c8/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/Roenbaeck/tubeist/main/LICENSE",
+      "sha256": "58150fa76d6448d3ae867e6b8f216d92a1dee853731e78e2c9f46aa091dd1a33"
+    },
+    "document_base_url": "https://www.uptochange.com/tubeist/privacy-policy.html"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/JunNakarai/CloudTape/main/docs/privacy-policy.html",
+    "license": "MIT",
+    "attribution": "Copyright (c) 2026 Jun Nakarai",
+    "evidence": "https://github.com/JunNakarai/CloudTape/blob/8a93ea4eb68d4bb7d3abb98cadfeaebe33651036/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/JunNakarai/CloudTape/main/LICENSE",
+      "sha256": "d513a1abc8d34e563926a8dc58885e8f6e81c2d67c151f0b0392c298e00f7e21"
+    },
+    "document_base_url": "https://junnakarai.github.io/CloudTape/privacy-policy.html"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/XD-QIN/xGRC/main/privacy-policy.md",
+    "license": "GPL-3.0",
+    "attribution": "XD-QIN/xGRC",
+    "evidence": "https://github.com/XD-QIN/xGRC/blob/main/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/XD-QIN/xGRC/main/LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+  },
+  {
+    "url": "https://raw.githubusercontent.com/nathanhosselton/Fabled/master/Privacy-Policy.md",
+    "license": "MIT",
+    "attribution": "Copyright 2019 Nathan Hosselton",
+    "evidence": "https://github.com/nathanhosselton/Fabled/blob/master/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/nathanhosselton/Fabled/master/LICENSE",
+      "sha256": "efa40ecb987ef36f201e81c8c085d43344320ae14cce6098f3f5051f77d13e71"
+    }
+  }
+]

@@ -142,12 +142,26 @@ export const permission = z.strictObject({
   reviewed_at: z.iso.date(),
   allow_fetch: z.literal(true),
   allow_retention: z.literal(true),
+  publication: z.strictObject({
+    evidence: z.string().transform(canonical),
+    notice: z.string().trim().min(1).max(100000).transform(checkText)
+  }).optional(),
   redirects: z.array(z.string().transform(canonical)).default([]),
   browser_assets: z.array(z.string().transform(canonical)).optional(),
   document_base_url: z.string().transform(canonical).optional(),
   license_check: z.strictObject({ url: z.string().transform(canonical), sha256: digest }).optional(),
 })
 export type Permission = z.output<typeof permission>
+const sourceAccess = permission.extend({ allow_fetch: z.boolean(), allow_retention: z.boolean() })
+export type SourceAccess = z.output<typeof sourceAccess>
+export function reviewedSources(input: unknown) {
+  const rows = z.array(sourceAccess).parse(input)
+  if (new Set(rows.map((r) => r.url)).size !== rows.length) throw new Issue('duplicate_grant')
+  return {
+    grants: rows.filter((r) => r.allow_fetch && r.allow_retention).map((r) => permission.parse(r)),
+    restricted: rows.filter((r) => !r.allow_fetch || !r.allow_retention)
+  }
+}
 export const policySchema = reference.extend({
   resolved_url: z.string().transform(canonical),
   file: z.string().regex(/^policies\/[a-z0-9_-]+\/[a-zA-Z0-9._-]+\.md$/),

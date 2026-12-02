@@ -26,7 +26,7 @@ function pinnedGet(url: URL, ip: Address, limit: number, accept = '*/*'): Promis
         agent: false,
         family: ip.family,
         signal: AbortSignal.timeout(15_000),
-        lookup: (_host, _opts, cb) => cb(null, ip.address, ip.family),
+        lookup: (_host, _opts, cb) => queueMicrotask(() => cb(null, ip.address, ip.family)),
         headers: {
           'User-Agent': `${agent}/1.0 (internal research)`,
           Accept: accept,
@@ -110,17 +110,41 @@ export class Network {
   private next = new Map<string, number>()
   private pauses = new Map<string, number>()
   private rules = new Map<string, Promise<ReturnType<typeof robotsParser>>>()
-  constructor(send = safeTransport(), delay = 1100) {
+  private checkpoint?: (deadlines: Record<string, number>) => Promise<void>
+  private allowFetch?: (url: string) => boolean
+  constructor(
+    send = safeTransport(),
+    delay = 1100,
+    options?: {
+      deadlines?: Record<string, number>
+      save?: (deadlines: Record<string, number>) => Promise<void>
+      allowFetch?: (url: string) => boolean
+    }
+  ) {
     this.send = send
     this.delay = delay
+    if (options?.deadlines) this.next = new Map(Object.entries(options.deadlines))
+    this.checkpoint = options?.save
+    this.allowFetch = options?.allowFetch
+  }
+  private async saveDeadlines() {
+    if (!this.checkpoint) return
+    const deadlines: Record<string, number> = Object.create(null)
+    for (const [host, next] of this.next) {
+      const end = Math.max(next, this.pauses.get(host) ?? 0)
+      if (end > Date.now()) deadlines[host] = end
+    }
+    await this.checkpoint(deadlines)
   }
 
   private async request(url: URL, limit: number, interval: number) {
+    if (this.allowFetch?.(url.href) === false) throw new Issue('source_permission_denied')
     const host = url.hostname
     for (let attempt = 0; attempt < 3; attempt++) {
       const start = Math.max(Date.now(), this.next.get(host) ?? 0, this.pauses.get(host) ?? 0)
       if (start - Date.now() > 60_000) throw new Issue('server_backoff', 'failed')
       this.next.set(host, start + Math.max(interval, this.delay))
+      await this.saveDeadlines()
       if (start > Date.now()) await sleep(start - Date.now())
       if ((this.pauses.get(host) ?? 0) > Date.now()) throw new Issue('server_backoff', 'failed')
       try {
@@ -134,6 +158,7 @@ export class Network {
           host,
           Date.now() + Math.max(Number.isFinite(pause) ? pause : 0, this.delay * 2 ** attempt)
         )
+        await this.saveDeadlines()
         if (attempt === 2) throw new Issue(`http_${r.status}`, 'failed')
       } catch (err) {
         if (err instanceof Issue) throw err
@@ -169,6 +194,7 @@ export class Network {
   async read(input: string, allowed: (url: string) => boolean) {
     let url = new URL(canonical(input))
     for (let hop = 0; hop <= 5; hop++) {
+      if (this.allowFetch?.(url.href) === false) throw new Issue('source_permission_denied')
       if (!allowed(url.href)) throw new Issue('access_not_reviewed')
       if (!this.rules.has(url.origin)) this.rules.set(url.origin, this.robots(url.origin))
       const robot = await this.rules.get(url.origin)!

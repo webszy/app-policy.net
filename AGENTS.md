@@ -4,9 +4,21 @@
 
 仓库采用 pnpm workspace。Nuxt 应用位于 `apps/web/`，下文的应用源码、测试、迁移和环境文件路径均相对此目录。开发与验证命令可从仓库根目录运行。
 
-`apps/privacy-policy-dataset/` 是独立 Node.js 法律协议采集器。根命令 `collector:*` 操作其榜单、地区 JSON、许可正文和可恢复索引，`privacy:*` 操作旧版隐私数据。采集来源、自动访问与留存分别核实授权。Phase 1.1 仅执行最多五个真实 App 的样本验证，批量任务须等待 Phase 1.2 指令。遵循[采集器开发约定](apps/privacy-policy-dataset/AGENTS.md)。
+`apps/privacy-policy-dataset/` 是独立 Node.js 法律协议采集器。根命令 `collector:*` 操作其榜单、地区 JSON、许可正文和可恢复索引，`privacy:*` 操作旧版隐私数据。采集来源、自动访问与留存分别核实授权。Phase 1.2 的 Codex 样本验证最多十个真实 App，写入 `samples/phase-1.2/`。Phase 1.1 样本只读。获准的正式榜单使用 `pnpm collector:agent --resume --until-remaining 30` 串行处理。每个 App 地区任务受当前账户额度守卫保护，默认任一相关窗口剩余 ≤35% 或读数不明时暂停。[采集器开发约定](apps/privacy-policy-dataset/AGENTS.md)
 
 使用 Nuxt 4、严格 TypeScript、pnpm、Cloudflare Workers、D1、Drizzle ORM 和 Clerk。样式使用 Tailwind CSS 4。输入校验使用 Zod，首版可视化编辑器使用 Milkdown Crepe。变更技术栈前须取得项目维护者同意。数据库、会话和密钥访问限于 `server/`。`app/` 和 `shared/` 不得导入服务端模块。
+
+## 恢复正式采集
+
+从仓库根目录执行 `pnpm collector:agent --resume --until-remaining 30`。每次启动读取两级 AGENTS.md、`apps/privacy-policy-dataset/data/state/checkpoint.json`、地区任务与索引，重放已落盘事务，核验冻结榜单和真实账户额度。美区先于中国区，每区依次处理 iPhone Top Free、Top Paid 的总榜及全部已配置分类，每榜前 100 个位置，短榜使用实际条数。一个榜单、一个 App 地区、一个模型回合串行执行，获准的队列可跨批次连续处理。
+
+沿用冻结快照的原排名，优先继续在途地区的未完成步骤。发现、适用范围、原文选区与核验由 Codex 处理。脚本执行受授权的网络访问、原文转换、哈希校验、去重和原子保存。每份计划、成功正文和地区结果立即持久化。错误和待审核记录留在各自索引。缺少排名授权、设备证据或正文留存权时记录具体原因。
+
+每完成一个 App 地区即更新检查点。累计新增 10 份去重 Markdown 或完成 10 个地区，以先达到者触发落盘、完整性检查、更新 `PROGRESS.md` 和真实额度读取，再重置两个批次计数。领取前、模型回合前后仍分别检查额度。最低有效窗口剩余 ≤35% 停止新派发，≤30% 或读数未知时完成收尾并发布可分享的进度。所有退出均写运行 UUID、起止额度、停止原因和恢复位置到 `data/state/runs.jsonl`。
+
+额度收尾的 Git 提交使用隔离工作树，推送到当前 upstream 所在远端的 `codex/collection-progress` 分支。只提交本轮生成的公开进度及具有独立公开授权的新增正文和署名。原始地区任务、授权材料和工作区暂存内容保存在本地。Git 失败的回执随下次恢复重试。查看 `apps/privacy-policy-dataset/PROGRESS.md` 了解两区各榜状态。
+
+账户读数、重置时间、窗口和模型用量历史只存本地。对外发布的 `runs.jsonl` 在该分支已公开的行后追加本轮的采集统计。
 
 The editor implementation must remain replaceable. Markdown is the canonical document format. Business logic must not depend on vendor-specific editor APIs or document schemas.
 

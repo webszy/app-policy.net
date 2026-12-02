@@ -1,4 +1,4 @@
-import { canonical, Issue, type Permission } from '../model.ts'
+import { canonical, Issue, type Permission, type SourceAccess } from '../model.ts'
 import { fetchLegal } from '../fetcher/legal.ts'
 import { Network, withStorefront } from '../network.ts'
 import type { LegalText } from '../extractor/legal.ts'
@@ -24,6 +24,7 @@ export type RunOptions = Pick<ExploreOptions, 'maxDepth' | 'maxPages' | 'sites'>
   adapter: ChartAdapter
   metadataRights?: string
   grants: Permission[]
+  restricted?: SourceAccess[]
   browser: boolean
   checks: Map<string, Promise<void>>
 }
@@ -78,6 +79,10 @@ export function issueStatus(e: unknown): { reason: string; status: Problem['stat
   }
 }
 const success = (s: string) => s === 'success' || s === 'duplicate'
+export const explicitlyAdoptsAppleEula = (body: string) =>
+  /\b(?:governed by|subject to|uses?)\s+(?:the\s+)?apple[’']s\s+standard\s+(?:eula|end[ -]user licen[cs]e agreement)\b/i.test(
+    body
+  )
 type Mode = 'run' | 'retry' | 'refresh'
 export async function processRegion(store: Dataset, app: AppRecord, o: RunOptions, mode: Mode = 'run') {
   return withStorefront(app.storefront, async () => {
@@ -203,9 +208,7 @@ export async function processRegion(store: Dataset, app: AppRecord, o: RunOption
           for (const link of app.links.slice(before))
             exploration.depths.set(canonical(link.original_url), depth + 1)
         }
-        const explicitlyAdopts =
-          /\b(?:governed by|subject to|uses?)\s+(?:the\s+)?apple[’']s\s+standard\s+(?:eula|end[ -]user licen[cs]e agreement)\b/i
-        if (docs.some((d) => explicitlyAdopts.test(d.body)))
+        if (docs.some((d) => explicitlyAdoptsAppleEula(d.body)))
           addLink(app, 'eula_url', standardEula, page.url, 'explicit_reference')
         extracted = { docs, url: page.url, grant }
       } catch (e) {

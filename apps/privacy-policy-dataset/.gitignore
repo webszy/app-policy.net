@@ -1,2 +1,4 @@
 /data/
 /samples/*/data/
+/reports/budget/*
+!/reports/budget/VERIFICATION.md

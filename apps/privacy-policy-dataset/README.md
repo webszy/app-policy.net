@@ -4,7 +4,17 @@
 
 ## 运行与复核
 
-在仓库根目录运行 `pnpm install --frozen-lockfile`。下列命令可以复核本次样本。`sample` 从随包清单读取至多 5 个不同的 App，默认复用已完成的地区记录。`--samples` 选择独立的验收数据目录。
+Phase 1.2 的样本涵盖 6 个真实 App、7 条地区记录。仓库包含样本输入、来源许可清单和逐页对照报告。正文、地区索引及任务日志保存在采集机器的 `samples/phase-1.2/data/`。Codex 可通过 stdin JSONL 或 `--input` 单个 JSON 调用工具。新检出后可用 `init` 导入随包元数据，再用 `next` 取得首项任务。在已有样本数据的机器上，以下命令还可复核正文和地区关联。[工作流与工具输入](AGENT_WORKFLOW.md) · [阶段审查与真实对照](samples/phase-1.2/VERIFICATION.md) · [Extraction Plan JSON Schema](schema/extraction-plan.json)
+
+```sh
+echo '{"tool":"schema"}' | pnpm -s collector:agent --samples
+echo '{"tool":"next"}' | pnpm -s collector:agent --samples
+sample=apps/privacy-policy-dataset/samples/phase-1.2
+pnpm collector:validate --data "$sample/data" --rights "$sample/rights.json"
+pnpm collector:validate --data "$sample/data" --reports "$sample/reports" --rights "$sample/rights.json" --compare-source --dns public-doh
+```
+
+在仓库根目录运行 `pnpm install --frozen-lockfile`。下列命令复核 Phase 1.1。传统 `sample` 从随包清单读取至多 5 个不同的 App，默认复用已完成的地区记录。传统 CLI 的 `--samples` 指向 Phase 1.1，Agent CLI 的 `--samples` 指向 Phase 1.2。
 
 ```sh
 pnpm collector:charts --storefront us --chart top-free --category all-apps
@@ -19,12 +29,25 @@ pnpm collector:stats --samples
 
 ## 正式榜单命令
 
+在仓库根目录使用当前已登录的 `codex`。正式连续采集按已配置的 US、CN 免费和付费榜顺序运行。取得榜单采集授权或导入有地区、iPhone 口径及留存证据的 Top 100 快照后，即可处理其地区任务。每次只派发一个 Codex 回合，运行可跨多个榜单。
+
+```sh
+pnpm collector:budget
+pnpm collector:agent --next
+pnpm collector:agent --until-remaining 30
+pnpm collector:agent --resume --until-remaining 30
+```
+
+`--next` 最多处理一条 App 地区记录。`--until-remaining` 指定要保留的百分比，默认再加 5 个百分点。以上示例在最低相关窗口剩余 ≤35% 时停止。`--resume` 重新读取账户额度并使用原榜单快照。JSON 运行报告的 `stop_reason`、`resume_position` 和 `charts_without_rankings` 说明下一步可以从哪里继续。退出码 0 表示完成，2 表示有暂停原因，1 表示命令未能启动。[额度窗口、报告口径与恢复](AGENT_WORKFLOW.md#额度守卫与正式队列) · [真实账户及正式队列验收](reports/budget/VERIFICATION.md)
+
 | 根命令 | 操作 |
 | --- | --- |
 | `collector:charts` 或 `collector:discover` | 查看配置中的任务及当前状态。 |
 | `collector:import --kind apps --input FILE` | 导入合法来源的地区元数据和已知 URL。 |
 | `collector:import --kind chart --input FILE` | 按原排名导入已获授权的榜单快照。 |
 | `collector:run --next` | 在队列顺序中执行下一个待处理或中断的榜单。 |
+| `collector:run --next --agent` | 准备单份获准的 iPhone 榜单和地区元数据。随后在 `collector:agent --chart` 逐 App 工作，`finish` 更新原榜检查点。 |
+| `collector:retry --next --agent` | 在原榜上重新打开未解决的地区任务，保留审核历史和重试计数。 |
 | `collector:run --all` | 逐榜执行所选范围内的全部待处理任务。 |
 | `collector:run --storefront cn --chart top-paid --category 6002 --limit 100` | 选择地区、榜型和范围。`--force` 对已结束的榜单请求新快照。 |
 | `collector:fetch` | 处理导入后尚未完成的 App 地区记录。 |
@@ -54,11 +77,16 @@ App JSON 使用对象数组，JSONL 每行一个对象。`metadata` 至少包含
 | `data/documents/{sha256}.md` | 去重正文，文件名使用 64 位小写十六进制哈希。UTF-8，正文以 LF 结尾。 |
 | `data/indexes/*.jsonl` | `apps`、`app-storefronts`、`chart-apps`、`developers`、`documents`、`document-sources`、`document-versions`、`app-documents`、`failed`、`needs-review`。 |
 | `data/state/` | 单写者锁保护下的任务检查点、可重放事务和索引重建标记。 |
+| `data/state/checkpoint.json` | 逐 App 原子更新的榜单位置、在途阶段、批次计数、全局统计、真实额度与修复记录。 |
+| `data/state/runs.jsonl` | 按运行 UUID 去重的历史报告。中断回补及再次恢复共用该 UUID。 |
+| `PROGRESS.md` | 自动生成的 US、CN 全部榜单进度、最后和下一个 App、最近运行及停止原因。 |
 | `reports/` | `collection-summary.{json,md}` 及 `charts/` 下的逐快照结果。 |
 
 App 唯一键是平台和 App ID。名称、价格、描述、评分以及 URL 均保存在地区记录中。缺失字段使用 `null`。同一精确来源按地区请求，并发送对应 `Accept-Language`。仅相同 Markdown 正文字节共用一份文件。Front Matter 只包含文档级字段，`included_types` 记录组合文档的组成，原文无标题时 `title` 为 `null`。版本序列按地区记录、来源 URL 与可拆分的部分维护，回到旧内容也增加版本，历史正文仍可引用。Apple Standard EULA 用共享 URL 关联。有效凭据、Cookie 及签名 URL 不得进入数据集。
 
 每个正文和完成的 App 都提交到磁盘。进程中断后 `resume` 重放事务并按原快照继续。`failed.jsonl` 含失败、受限及不支持的任务；`needs-review.jsonl` 含待核验及受限记录。覆盖率的分子和分母直接保存在报告，零分母的百分比为 `null`。采集成果仅供本地内部研究。
+
+正式恢复命令为 `pnpm collector:agent --resume --until-remaining 30`。十个已结算地区或十份新增去重正文触发一次完整核验和额度检查。保留 30% 额度，默认提前 5 个百分点停止派发。触及 30% 或额度未知时，采集器将允许共享的进度提交到隔离工作树，推送到 `codex/collection-progress`。推送失败时本地保留提交和重试记录。试验用 `--data DIR` 可把进度与 Git 发布隔离。完整恢复使用原本地数据目录。[实时进度](PROGRESS.md) · [采集与发布规则](AGENTS.md)
 
 ## 旧版隐私语料
 

@@ -10,6 +10,12 @@ Nuxt 4、严格 TypeScript、Tailwind CSS 4、Clerk Nuxt SDK 2、Nitro `cloudfla
 
 App 法律采集器在 `apps/privacy-policy-dataset/`，依赖由根目录共享锁文件管理。`pnpm collector:sample` 处理独立样本，`pnpm collector:validate --samples` 校验本地文件，`pnpm collector:stats --samples` 写出统计。真实数据和测试夹具位于不同目录。旧版数据使用 `privacy:*` 命令。[采集器开发和恢复说明](../apps/privacy-policy-dataset/README.md) · [来源核验](source-verification.md)
 
+Phase 1.2 的 `collector:agent --samples` 使用 `samples/phase-1.2/`，支持一行一条 JSON 请求或 `--input FILE`。`src/agent/` 实现来源快照、选区和验证，`data/state/agent-tasks/` 保存逐地区的计划、证据、检查结果和文件路径。原文复核会按已保存计划重放。单榜 Agent 模式使用 `collector:run --next --agent` 准备任务，再由 `collector:agent --chart` 读取排名顺序。运行 `COLLECTOR_TEST_BROWSER=1 pnpm test` 验证需要本机 Chrome 的受限渲染。[工具与恢复示例](../apps/privacy-policy-dataset/AGENT_WORKFLOW.md) · [样本验收](../apps/privacy-policy-dataset/samples/phase-1.2/VERIFICATION.md)
+
+正式连续采集使用 PATH 中已登录账户的 `codex app-server --listen stdio://`。根命令 `pnpm collector:budget` 验证真实额度读数，`pnpm collector:agent --resume --until-remaining 30` 启动或恢复。`src/agent/budget.ts` 校验窗口与增量通知；`budget-run.ts` 按原榜单逐地区派发并提交在途结果。`data/state/budget-run.json` 记录运行检查点，`reports/budget/{run_id}.json` 保存每次运行的起止额度和增量。测试用临时目录模拟额度变化、跨地区重复、连接故障和进程互斥。[调度、运行报告与恢复](../apps/privacy-policy-dataset/AGENT_WORKFLOW.md#额度守卫与正式队列)
+
+`data/state/checkpoint.json` 保存可从现有任务、冻结快照与数据索引重建的进度。`runs.jsonl` 按 UUID 汇总历次结算。检查点随地区结算更新，`PROGRESS.md` 在批次核验和每次运行退出时重新生成。Git 收尾对独立工作树中的文件清单逐一核对，在 `codex/collection-progress` 发布可共享版本。测试使用临时 bare Git 远端验证拒绝推送、重试及原暂存区隔离。[恢复与 Git 发布](../apps/privacy-policy-dataset/AGENT_WORKFLOW.md#持久化进度与额度收尾)
+
 下列表格中的源码路径相对于 `apps/web/`。
 
 | 路径 | 职责 |

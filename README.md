@@ -41,3 +41,9 @@ node apps/web/tests/public-routes.mjs http://127.0.0.1:8787
 `apps/privacy-policy-dataset/` 是独立 Node.js 工作区。它管理美中 iPhone 榜单队列、地区元数据、经许可的开发者协议、版本及 JSONL 关联。运行 `pnpm collector:charts` 查看队列，`pnpm collector:validate --samples` 检查 Phase 1.1 本地样本。旧隐私语料使用 `pnpm privacy:validate`。
 
 [采集器说明](apps/privacy-policy-dataset/README.md) · [Apple 数据源核验](docs/source-verification.md) · [Phase 1.1 验收](apps/privacy-policy-dataset/samples/phase-1.1/VERIFICATION.md)
+
+`pnpm collector:agent` 提供按 App 和地区运行的 JSON 工具。Codex 从许可页面选择原文块、核验正文边界，脚本按计划生成 Markdown 并提交来源与版本。Phase 1.2 独立样本包含 6 个 App 和 6 份去重正文。[Agent 工作流](apps/privacy-policy-dataset/AGENT_WORKFLOW.md) · [Phase 1.2 真实样本和对照结果](apps/privacy-policy-dataset/samples/phase-1.2/VERIFICATION.md)
+
+`pnpm collector:budget` 查看当前 Codex 账户各相关窗口的剩余百分比和重置时间。`pnpm collector:agent --resume --until-remaining 30` 按原排名逐地区处理获准的 US、CN iPhone 榜单，每榜 Top 100。默认安全缓冲为 5 个百分点，派发停止线为 35%。每次退出都保存运行报告和恢复位置。[正式采集与报告口径](apps/privacy-policy-dataset/AGENT_WORKFLOW.md#额度守卫与正式队列)
+
+采集器在每个地区结算后保存检查点。累计 10 个地区或 10 份新增去重正文即核对实际索引和额度。剩余 ≤30% 或额度未知时，隔离提交并推送本轮可分享的成果。[美中各榜采集进度](apps/privacy-policy-dataset/PROGRESS.md)

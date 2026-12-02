@@ -5,6 +5,12 @@
   "concurrency": 2,
   "max_depth": 2,
   "max_pages": 10,
+  "budget": {
+    "minimumRemainingPercent": 30,
+    "safetyBufferPercent": 5,
+    "maxConcurrentAgents": 1,
+    "unknownBudgetPolicy": "pause"
+  },
   "source_approvals": [],
   "website_permissions": [
     {

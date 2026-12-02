@@ -1,0 +1,56 @@
+{
+  "checked": 5,
+  "matched": 5,
+  "results": [
+    {
+      "app_id": "6444915884",
+      "storefront": "cn",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "status": "matched",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "cn",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+      "status": "matched",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "source_blocks": 5,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "status": "matched",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6444915884",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+      "status": "matched",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "source_blocks": 5,
+      "unmatched_blocks": 0
+    },
+    {
+      "app_id": "6812269598",
+      "storefront": "us",
+      "source_url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/docs/privacy.html",
+      "status": "matched",
+      "hashes_match": true,
+      "metadata_matches": true,
+      "source_blocks": 165,
+      "unmatched_blocks": 0
+    }
+  ]
+}

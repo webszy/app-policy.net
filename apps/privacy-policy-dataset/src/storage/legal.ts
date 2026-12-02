@@ -22,6 +22,7 @@ import {
   type Front
 } from '../validators/legal.ts'
 import type { LegalText } from '../extractor/legal.ts'
+import { agentTask, type AgentTask, type Identity } from '../agent/schema.ts'
 
 const json = (x: unknown) => JSON.stringify(x, null, 2) + '\n'
 const indexText = (rows: unknown[]) => rows.map((x) => JSON.stringify(x) + '\n').join('')
@@ -51,10 +52,17 @@ async function files(root: string): Promise<string[]> {
     throw e
   }
 }
-const transaction = z.strictObject({
-  app: recordSchema,
-  documents: z.array(z.strictObject({ front, body: z.string() }))
-})
+const transaction = z
+  .strictObject({
+    app: recordSchema,
+    documents: z.array(z.strictObject({ front, body: z.string() })),
+    agent_task: agentTask.optional()
+  })
+  .refine(
+    (tx) =>
+      !tx.agent_task ||
+      (tx.app.app_id === tx.agent_task.app_id && tx.app.storefront === tx.agent_task.storefront)
+  )
 export function readLegalFront(input: string) {
   const end = input.indexOf('\n---\n', 4)
   if (!input.startsWith('---\n') || end < 0) throw new Issue('invalid_front_matter')
@@ -63,20 +71,37 @@ export function readLegalFront(input: string) {
   if (hash(body) !== meta.content_hash || meta.id !== meta.content_hash) throw new Issue('body_hash_mismatch')
   return { front: meta, body }
 }
+export function problemIndexes(apps: Iterable<AppRecord>) {
+  const issues = Array.from(apps).flatMap((a) =>
+    a.problems.map((p) => ({ platform: a.platform, app_id: a.app_id, storefront: a.storefront, ...p }))
+  )
+  return {
+    failed: issues.filter(
+      (i) => i.status === 'failed' || i.status === 'unsupported' || i.status === 'blocked'
+    ),
+    'needs-review': issues.filter((i) => i.status === 'needs_review' || i.status === 'blocked')
+  }
+}
 export class Dataset {
   root: string
   apps = new Map<string, AppRecord>()
   docs = new Map<string, Front>()
   snapshots = new Map<string, Snapshot>()
   tasks = new Map<string, Task>()
+  // Keep the scheduling fields in memory. Full plans and event logs stay on disk.
+  regions = new Map<string, Pick<AgentTask, 'status' | 'finished'>>()
+  recovery: string[] = []
+  snapshotError = false
   private pending = Promise.resolve()
   constructor(root: string) {
     this.root = root
   }
-  async open(recover = true) {
+  async open(recover = true, inspectDamagedCharts = false) {
     const journal = await optional(join(this.root, 'state', 'transaction.json'))
-    if (journal && recover) await this.apply(transaction.parse(JSON.parse(journal)))
-    else if (journal) throw new Issue('pending_transaction')
+    if (journal && recover) {
+      await this.apply(transaction.parse(JSON.parse(journal)))
+      this.recovery.push('replayed_document_transaction')
+    } else if (journal) throw new Issue('pending_transaction')
     for (const file of await files(join(this.root, 'apps'))) {
       const row = recordSchema.parse(JSON.parse((await optional(file))!))
       if (file !== this.appPath(row)) throw new Issue('invalid_app_path')
@@ -88,17 +113,31 @@ export class Dataset {
       this.docs.set(d.id, d)
     }
     for (const file of await files(join(this.root, 'charts'))) {
-      const s = snapshot.parse(JSON.parse((await optional(file))!))
-      if (file !== this.snapshotPath(s) || freezeSnapshot(s).id !== s.id)
-        throw new Issue('invalid_chart_snapshot')
-      this.snapshots.set(s.id, s)
+      const raw = await optional(file)
+      try {
+        const s = snapshot.parse(JSON.parse(raw!))
+        if (file !== this.snapshotPath(s) || freezeSnapshot(s).id !== s.id)
+          throw new Issue('invalid_chart_snapshot')
+        this.snapshots.set(s.id, s)
+      } catch {
+        if (!inspectDamagedCharts) throw new Issue('invalid_chart_snapshot')
+        this.snapshotError = true
+      }
     }
     for (const file of await files(join(this.root, 'state', 'tasks'))) {
       const t = taskState.parse(JSON.parse((await optional(file))!))
       if (file !== this.taskPath(t)) throw new Issue('invalid_task_path')
       this.tasks.set(chartKey(t), t)
     }
-    if (recover && (await optional(join(this.root, 'state', 'indexes-dirty')))) await this.reindex()
+    for (const path of await files(join(this.root, 'state', 'agent-tasks'))) {
+      const task = agentTask.parse(JSON.parse((await optional(path))!))
+      if (path !== this.agentPath(task)) throw new Issue('invalid_agent_task_identity')
+      this.rememberRegion(task)
+    }
+    if (recover && !this.snapshotError && (await optional(join(this.root, 'state', 'indexes-dirty')))) {
+      await this.reindex()
+      this.recovery.push('rebuilt_dirty_indexes')
+    }
     return this
   }
   private appPath(app: AppRecord) {
@@ -136,10 +175,32 @@ export class Dataset {
       } else await write(path, '---\n' + stringify(doc.front, { lineWidth: 0 }) + '---\n' + doc.body, true)
     }
     await write(this.appPath(tx.app), json(tx.app))
+    if (tx.agent_task) await this.saveAgentTask(tx.agent_task)
     await unlink(join(this.root, 'state', 'transaction.json'))
   }
-  async saveApp(row: AppRecord, documents: { front: Front; body: string }[] = []) {
-    const tx = transaction.parse({ app: row, documents })
+  private agentPath(id: Identity) {
+    return join(this.root, 'state', 'agent-tasks', id.app_id, id.storefront + '.json')
+  }
+  async readAgentTask(id: Identity) {
+    const raw = await optional(this.agentPath(id))
+    if (!raw) return null
+    const task = agentTask.parse(JSON.parse(raw))
+    if (task.app_id !== id.app_id || task.storefront !== id.storefront)
+      throw new Issue('invalid_agent_task_identity')
+    return task
+  }
+  async saveAgentTask(task: AgentTask) {
+    await write(this.agentPath(task), json(agentTask.parse(task)))
+    this.rememberRegion(task)
+  }
+  private rememberRegion(task: AgentTask) {
+    this.regions.set(`ios:${task.app_id}:${task.storefront}`, {
+      finished: task.finished,
+      status: task.status
+    })
+  }
+  async saveApp(row: AppRecord, documents: { front: Front; body: string }[] = [], agent_task?: AgentTask) {
+    const tx = transaction.parse({ app: row, documents, agent_task })
     this.pending = this.pending.then(async () => {
       await this.dirty()
       const path = join(this.root, 'state', 'transaction.json')
@@ -266,9 +327,6 @@ export class Dataset {
         }
         sources.set(JSON.stringify(source), source)
       }
-    const issues = apps.flatMap((a) =>
-      a.problems.map((p) => ({ platform: a.platform, app_id: a.app_id, storefront: a.storefront, ...p }))
-    )
     return {
       apps: ids.map((app_id) => ({ platform: 'ios', app_id })),
       'app-storefronts': apps.map((a) => ({
@@ -296,10 +354,7 @@ export class Dataset {
             app_id: e.app_id
           }))
         ),
-      failed: issues.filter(
-        (i) => i.status === 'failed' || i.status === 'unsupported' || i.status === 'blocked'
-      ),
-      'needs-review': issues.filter((i) => i.status === 'needs_review' || i.status === 'blocked')
+      ...problemIndexes(apps)
     }
   }
   async reindex() {
@@ -317,6 +372,7 @@ export class Dataset {
     })
   }
   async validate() {
+    if (this.snapshotError) throw new Issue('invalid_chart_snapshot')
     const indexes = this.indexes(),
       used = new Set<string>()
     for (const app of this.apps.values()) {
@@ -351,6 +407,52 @@ export class Dataset {
       }
     }
     if (used.size !== this.docs.size) throw new Issue('orphan_document')
+    for (const path of await files(join(this.root, 'state', 'agent-tasks'))) {
+      const t = agentTask.parse(JSON.parse((await optional(path))!))
+      const app = this.apps.get(`ios:${t.app_id}:${t.storefront}`)
+      if (!app || path !== this.agentPath(t)) throw new Issue('invalid_agent_task_identity')
+      for (const page of t.pages) {
+        if (
+          page.snapshot &&
+          (page.snapshot.app_id !== t.app_id ||
+            page.snapshot.storefront !== t.storefront ||
+            page.snapshot.source_url !== page.source_url)
+        )
+          throw new Issue('invalid_agent_snapshot_identity')
+        for (const a of page.attempts.filter((a) => a.files.length)) {
+          if (
+            !a.passed ||
+            a.files.length !== a.plans.length ||
+            a.results.length !== a.files.length ||
+            a.reviews?.length !== a.files.length
+          )
+            throw new Issue('unverified_agent_document')
+          for (const [i, file] of a.files.entries()) {
+            const r = a.results[i],
+              p = a.plans[i],
+              review = a.reviews[i]
+            if (
+              file !== docPath(r.content_hash) ||
+              p.app_id !== t.app_id ||
+              p.storefront !== t.storefront ||
+              p.source_url !== page.source_url ||
+              review.content_hash !== r.content_hash ||
+              !Object.values(review.checks).every(Boolean) ||
+              !r.text_matches ||
+              !r.structure_matches ||
+              !r.links_match ||
+              r.unmatched_blocks ||
+              !r.source_blocks ||
+              p.needs_review ||
+              !app.observations.some(
+                (o) => o.source_url === page.source_url && o.content_hash === r.content_hash
+              )
+            )
+              throw new Issue('invalid_agent_document_relation')
+          }
+        }
+      }
+    }
     for (const t of this.tasks.values()) {
       const s = t.snapshot_id ? this.snapshots.get(t.snapshot_id) : undefined
       if (

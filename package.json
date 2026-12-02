@@ -6,6 +6,8 @@
     "node": ">=24.16.0 <25"
   },
   "scripts": {
+    "collector:budget": "node apps/privacy-policy-dataset/src/cli/budget.ts",
+    "collector:agent": "node apps/privacy-policy-dataset/src/cli/agent.ts",
     "build": "pnpm -r run build",
     "dev": "pnpm --filter @app-policy/web run dev",
     "preview": "pnpm --filter @app-policy/web run preview",

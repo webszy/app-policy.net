@@ -14,9 +14,10 @@ type Options = Filters & {
   browser: boolean
 }
 export async function readPolicy(
-  grant: Permission,
+  grant: Pick<Permission, 'url' | 'redirects' | 'license_check'>,
   network: Network,
-  licenseChecks: Map<string, Promise<void>>
+  licenseChecks: Map<string, Promise<void>>,
+  allowed: (url: string) => boolean = () => true
 ) {
   const check = grant.license_check
   if (check) {
@@ -25,7 +26,7 @@ export async function readPolicy(
       licenseChecks.set(
         key,
         network
-          .read(check.url, (u) => u === check.url)
+          .read(check.url, (u) => u === check.url && allowed(u))
           .then((response) => {
             if (createHash('sha256').update(response.bytes).digest('hex') !== check.sha256)
               throw new Issue('license_changed')
@@ -33,7 +34,7 @@ export async function readPolicy(
       )
     await licenseChecks.get(key)
   }
-  return network.read(grant.url, (s) => s === grant.url || grant.redirects.includes(s))
+  return network.read(grant.url, (s) => allowed(s) && (s === grant.url || grant.redirects.includes(s)))
 }
 export async function readDocument(
   grant: Permission,

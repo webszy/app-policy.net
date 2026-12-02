@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { canonical, checkText, permission } from '../model.ts'
+import { budgetConfig } from '../agent/budget.ts'
 
 export const url = z.string().transform(canonical)
 export const text = z.string().min(1).transform(checkText)
@@ -151,9 +152,15 @@ export type Front = z.infer<typeof front>
 export const observation = z.strictObject({
   source_url: url,
   resolved_url: url,
-  slot: z
-    .string()
-    .regex(/^(?:whole|privacy_policy|terms_of_service|terms_of_use|user_agreement|custom_eula)$/),
+  slot: z.string().refine((value) => {
+    if (value === 'whole') return true
+    const [kind, language, ...extra] = value.split('.')
+    return (
+      !extra.length &&
+      documentType.safeParse(kind).success &&
+      (language === undefined || /^[a-z]{2,3}(?:-[a-z0-9]+)*(?:\+[a-z]{2,3}(?:-[a-z0-9]+)*)*$/.test(language))
+    )
+  }),
   document_type: documentType,
   included_types: z.array(documentType),
   content_hash: digest,
@@ -259,6 +266,7 @@ export const snapshot = chart
   })
 export type Snapshot = z.infer<typeof snapshot>
 export const taskState = chart.extend({
+  workflow: z.literal('agent').optional(),
   status: chartStatus,
   snapshot_id: digest.nullable(),
   started_at: timestamp.nullable(),
@@ -297,6 +305,7 @@ export const settings = z.strictObject({
   concurrency: z.int().min(1).max(12),
   max_depth: z.int().min(0).max(10),
   max_pages: z.int().min(0).max(100),
+  budget: budgetConfig.prefault({}),
   source_approvals: z.array(approval),
   website_permissions: z.array(sitePermission)
 })

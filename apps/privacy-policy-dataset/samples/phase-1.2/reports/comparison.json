@@ -1,0 +1,211 @@
+[
+  {
+    "app_id": "6825577706",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/XD-QIN/xGRC/main/privacy-policy.md",
+    "snapshot_id": "6579ceae4942b3f46cb0c12faca6e57be6c069d2bcfcf94ba0a87a7860e27fb6",
+    "reason": null,
+    "comparison": [],
+    "traditional_types": [
+      "privacy_policy"
+    ]
+  },
+  {
+    "app_id": "6444915884",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+    "snapshot_id": "453e46862896da5fa73064ce136679faf5bcf91922bd503169560f8f0d210a91",
+    "reason": null,
+    "comparison": [
+      {
+        "selected_blocks": 3,
+        "excluded_blocks": 0,
+        "agent": {
+          "hash": "25312b5f2b60950265d8e9506713b8af2fe08331bbde378f492b7449f77837ed",
+          "type": "privacy_policy",
+          "scope": "app_specific",
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        },
+        "traditional": {
+          "hash": "25312b5f2b60950265d8e9506713b8af2fe08331bbde378f492b7449f77837ed",
+          "type": "privacy_policy",
+          "scope": null,
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        }
+      }
+    ],
+    "traditional_types": [
+      "privacy_policy"
+    ]
+  },
+  {
+    "app_id": "6444915884",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+    "snapshot_id": "1e684ab6998fcbb165a1b4569e9862e55065bd0ee4341735c16b28e9422e9ec5",
+    "reason": null,
+    "comparison": [
+      {
+        "selected_blocks": 5,
+        "excluded_blocks": 0,
+        "agent": {
+          "hash": "9d7311283ed07ebda610439692775c4cc81938f1772eb8ab82dc03a5ac0cd195",
+          "type": "terms_of_use",
+          "scope": "app_specific",
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        },
+        "traditional": {
+          "hash": "9d7311283ed07ebda610439692775c4cc81938f1772eb8ab82dc03a5ac0cd195",
+          "type": "terms_of_use",
+          "scope": null,
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        }
+      }
+    ],
+    "traditional_types": [
+      "terms_of_use"
+    ]
+  },
+  {
+    "app_id": "6444915884",
+    "storefront": "cn",
+    "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+    "snapshot_id": "c20264d761cf287954a4e9aaa46768ea77cc87b3b37ce8ffdcc92ceea8be2414",
+    "reason": null,
+    "comparison": [
+      {
+        "selected_blocks": 3,
+        "excluded_blocks": 0,
+        "agent": {
+          "hash": "25312b5f2b60950265d8e9506713b8af2fe08331bbde378f492b7449f77837ed",
+          "type": "privacy_policy",
+          "scope": "app_specific",
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        },
+        "traditional": {
+          "hash": "25312b5f2b60950265d8e9506713b8af2fe08331bbde378f492b7449f77837ed",
+          "type": "privacy_policy",
+          "scope": null,
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        }
+      }
+    ],
+    "traditional_types": [
+      "privacy_policy"
+    ]
+  },
+  {
+    "app_id": "6444915884",
+    "storefront": "cn",
+    "source_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+    "snapshot_id": "ff0b7a70b51e0154504e22b30d49016147fe3ac854467323430754d24ba7651b",
+    "reason": null,
+    "comparison": [
+      {
+        "selected_blocks": 5,
+        "excluded_blocks": 0,
+        "agent": {
+          "hash": "9d7311283ed07ebda610439692775c4cc81938f1772eb8ab82dc03a5ac0cd195",
+          "type": "terms_of_use",
+          "scope": "app_specific",
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        },
+        "traditional": {
+          "hash": "9d7311283ed07ebda610439692775c4cc81938f1772eb8ab82dc03a5ac0cd195",
+          "type": "terms_of_use",
+          "scope": null,
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        }
+      }
+    ],
+    "traditional_types": [
+      "terms_of_use"
+    ]
+  },
+  {
+    "app_id": "6740208994",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/Roenbaeck/tubeist/main/AppStore/Website/privacy-policy.html",
+    "snapshot_id": "be10d1a967a739fe4ff7dc323127494f5597aa61ffce7b34b4f424b68ef7c923",
+    "reason": "non_legal_page",
+    "comparison": [],
+    "traditional_types": []
+  },
+  {
+    "app_id": "6770509865",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/JunNakarai/CloudTape/main/docs/privacy-policy.html",
+    "snapshot_id": "90562287de6a6f9055c3facaaad4ea11a57c1899fd0d7f62d69ff3528322b235",
+    "reason": "non_legal_page",
+    "comparison": [],
+    "traditional_types": []
+  },
+  {
+    "app_id": "1477568586",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/nathanhosselton/Fabled/master/Privacy-Policy.md",
+    "snapshot_id": "d0ee3d72937ce0ebff1a2d506624465fb15b67991c9bd7c23004c8e0ef0bce8e",
+    "reason": null,
+    "comparison": [
+      {
+        "selected_blocks": 3,
+        "excluded_blocks": 0,
+        "agent": {
+          "hash": "d89e9e22626ede8aa931990d399e6d2eb0b6d99c45458cc095614caabec4dc18",
+          "type": "privacy_policy",
+          "scope": "app_specific",
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        },
+        "traditional": {
+          "hash": "d89e9e22626ede8aa931990d399e6d2eb0b6d99c45458cc095614caabec4dc18",
+          "type": "privacy_policy",
+          "scope": null,
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        }
+      }
+    ],
+    "traditional_types": [
+      "privacy_policy"
+    ]
+  },
+  {
+    "app_id": "6812269598",
+    "storefront": "us",
+    "source_url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/docs/privacy.html",
+    "snapshot_id": "24c29a313f04957c1351dbb87d5ab25e6bf008d003d22585f4e60bf19b963c84",
+    "reason": null,
+    "comparison": [
+      {
+        "selected_blocks": 123,
+        "excluded_blocks": 1,
+        "agent": {
+          "hash": "2f888daba0c9f3c21d45116d3edc73991378ffa27cb9a77754873959d7c4d147",
+          "type": "privacy_policy",
+          "scope": "app_specific",
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        },
+        "traditional": {
+          "hash": "2f888daba0c9f3c21d45116d3edc73991378ffa27cb9a77754873959d7c4d147",
+          "type": "privacy_policy",
+          "scope": null,
+          "missing_selected_blocks": [],
+          "excluded_text_present": []
+        }
+      }
+    ],
+    "traditional_types": [
+      "privacy_policy"
+    ]
+  }
+]

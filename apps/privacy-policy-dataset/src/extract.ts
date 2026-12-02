@@ -62,6 +62,20 @@ function converter() {
   return td
 }
 
+// Convert an already chosen range, without applying the traditional page/heading heuristics.
+export function selectedHtml(html: string, base: string) {
+  const $ = load(html, {}, false)
+  if ($('ol[reversed],ol[type]:not([type="1"]),ol > li[value]').length)
+    throw new Issue('complex_list_numbering')
+  $('a[href]').each((_i, n) => {
+    $(n).attr('href', link($(n).attr('href')!, base))
+  })
+  $('img').each((_i, n) => {
+    $(n).replaceWith($('<span>').text($(n).attr('alt') ?? ''))
+  })
+  return converter().turndown($.html())
+}
+
 function htmlBody(
   raw: string,
   url: string,
@@ -162,8 +176,6 @@ function htmlBody(
   const first = section.find('h1,h2').first().text().trim()
   const heading = [first, title].find((s) => titlePattern.test(s)) ?? first
   if (rejectedTitle.test(first) || !titlePattern.test(heading)) throw new Issue('non_policy_title')
-  if (section.find('ol[reversed],ol[type]:not([type="1"]),ol > li[value]').length)
-    throw new Issue('complex_list_numbering')
   if (
     section
       .find('[rowspan],[colspan]')
@@ -173,14 +185,7 @@ function htmlBody(
     throw new Issue('complex_table')
   const base = $('base[href]').first().attr('href')
   const baseUrl = base ? link(base, url) : url
-  section.find('a[href]').each((_i, n) => {
-    $(n).attr('href', link($(n).attr('href')!, baseUrl))
-  })
-  section.find('img').each((_i, n) => {
-    $(n).replaceWith($('<span>').text($(n).attr('alt') ?? ''))
-  })
-  const td = converter()
-  let body = td.turndown(section.html() ?? '')
+  let body = selectedHtml(section.html() ?? '', baseUrl)
   if (
     !titlePattern.test(body.split('\n').slice(0, 3).join(' ')) &&
     titlePattern.test(title) &&
@@ -192,7 +197,7 @@ function htmlBody(
 
 // Patch only link destinations in Markdown, leaving the author's text, list
 // numbering, emphasis, indentation and fenced examples intact.
-function markdownLinks(body: string, base: string) {
+export function markdownLinks(body: string, base: string) {
   const edits: { start: number; end: number; text: string }[] = []
   type Part = {
     type: string
@@ -257,7 +262,7 @@ export function decode(page: Page) {
   }
 }
 export type Extract = { body: string; language: string | null; effective_date: string | null }
-function whitespace(body: string) {
+export function whitespace(body: string) {
   // Keep indentation and hard line breaks in Markdown, including literal code.
   const keep = new Set<number>()
   type Block = {
