@@ -1,6 +1,6 @@
 # 编辑器架构
 
-首版采用 Milkdown Crepe，以现成的块编辑、斜杠菜单、浮动工具栏和表格支持 WYSIWYG。`MarkdownEditor.vue` 是页面使用的唯一入口。具体实现位于 `app/components/editor/implementations/MilkdownCrepeEditor.client.vue`。`CrepeBuilder` 显式装入 block-edit、toolbar、table、list-item、link-tooltip 和 placeholder，基础编辑器提供 history。样式按所用功能载入，Dashboard 编辑器跟随系统配色。
+首版采用 Milkdown Crepe，以现成的块编辑、斜杠菜单、浮动工具栏和表格支持 WYSIWYG。`MarkdownEditor.vue` 是页面使用的唯一入口。具体实现位于 `apps/web/app/components/editor/implementations/MilkdownCrepeEditor.client.vue`。`CrepeBuilder` 显式装入 block-edit、toolbar、table、list-item、link-tooltip 和 placeholder，基础编辑器提供 history。样式按所用功能载入，Dashboard 编辑器跟随系统配色。
 
 ## 统一契约
 
@@ -19,6 +19,6 @@
 
 Markdown 字符串贯穿导入、v-model、API、D1 和导出。支持标题、段落、粗体、斜体、安全链接、有序及无序列表、引用、表格和 Unicode。首次编辑可能规范化列表标点、转义、表格空格和末尾换行。载入时先解析并序列化，再比较独立渲染器生成的内容。引用定义、图片、原始 HTML、被拒绝的链接节点或转换结果不一致时，显示原因提示并保留可编辑、可导出的 Markdown 源码。有些合法 Markdown 也会保守地进入源码模式。渲染结果比较用于发现结构及文本变化，法律条款仍须由作者审阅。
 
-替换编辑器时实现 `app/components/editor/types.ts` 中的 Props、Expose 和 Events，在统一入口更换具体实现并运行 `pnpm test`、`pnpm test:ui`。浏览器契约测试覆盖外部载入、回声抑制、只读、焦点、取值、组合输入、Undo/Redo 和提前卸载。Document 页面、自动保存、预览、数据库均只使用字符串或业务类型。
+替换编辑器时实现 `apps/web/app/components/editor/types.ts` 中的 Props、Expose 和 Events，在统一入口更换具体实现并运行 `pnpm test`、`pnpm test:ui`。浏览器契约测试覆盖外部载入、回声抑制、只读、焦点、取值、组合输入、Undo/Redo 和提前卸载。Document 页面、自动保存、预览、数据库均只使用字符串或业务类型。
 
 [Crepe 指南](https://milkdown.dev/docs/guide/using-crepe) · [Vue 集成](https://milkdown.dev/docs/recipes/vue) · [Crepe API](https://milkdown.dev/docs/api/crepe) · [FAQ](https://milkdown.dev/docs/guide/faq)

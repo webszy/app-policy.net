@@ -1,0 +1,58 @@
+{
+  "apps": 57,
+  "input_policy_urls": 55,
+  "valid_policy_urls": 51,
+  "markdown_files": 51,
+  "versions": 51,
+  "duplicate_policies": 2,
+  "failed_or_review": 4,
+  "failure_statuses": {
+    "needs_review": 4
+  },
+  "failure_reasons": {
+    "different_product_edition": 1,
+    "draft_or_template": 1,
+    "insufficient_policy_evidence": 1,
+    "rights_not_reviewed": 1
+  },
+  "pending_urls": 0,
+  "languages": {
+    "en": 49,
+    "en, zh-Hans": 2
+  },
+  "categories": {
+    "Health & Fitness": 2,
+    "Lifestyle": 1,
+    "Medical": 1,
+    "Music": 1,
+    "Photo & Video": 1,
+    "Productivity": 1,
+    "Social Networking": 1,
+    "unknown": 49
+  },
+  "topics": {
+    "AI Apps": 11,
+    "Education": 1,
+    "Entertainment": 1,
+    "Finance": 1,
+    "Games": 3,
+    "Health & Fitness": 6,
+    "Lifestyle": 6,
+    "Music": 4,
+    "Navigation": 3,
+    "Photo & Video": 5,
+    "Productivity": 13,
+    "Social Networking": 1,
+    "Utilities": 11
+  },
+  "storefronts": {
+    "unknown": 30,
+    "us": 27
+  },
+  "platforms": {
+    "android": 19,
+    "ios": 33,
+    "macos": 5
+  },
+  "apps_without_url": 0
+}

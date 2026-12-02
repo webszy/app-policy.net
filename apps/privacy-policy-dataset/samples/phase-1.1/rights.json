@@ -1,0 +1,44 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+    "license": "AGPL-3.0",
+    "attribution": "Dimillian/IceCubesApp contributors",
+    "evidence": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    }
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+    "license": "AGPL-3.0",
+    "attribution": "Dimillian/IceCubesApp contributors",
+    "evidence": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    }
+  },
+  {
+    "url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/docs/privacy.html",
+    "license": "MIT",
+    "attribution": "Copyright (c) 2026 Chen Zhenkang",
+    "evidence": "https://github.com/banmu123/BrewPing/blob/4eec31d2191e5200042eb8aa5f9f4b2153db36ba/LICENSE",
+    "access_terms": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
+    "reviewed_at": "2026-12-02",
+    "allow_fetch": true,
+    "allow_retention": true,
+    "license_check": {
+      "url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/LICENSE",
+      "sha256": "2daa1edf6e1706ef112bd0edbf66a90392c8808f6e7b6bb054ff3ed1d5dbd3ff"
+    }
+  }
+]

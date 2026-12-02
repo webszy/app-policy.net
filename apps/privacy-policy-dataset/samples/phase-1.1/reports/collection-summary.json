@@ -1,0 +1,69 @@
+{
+  "scope": "dataset",
+  "chart_name": null,
+  "storefront": null,
+  "chart": null,
+  "category": null,
+  "snapshot_id": null,
+  "chart_status": null,
+  "reason": null,
+  "original_rank_count": 0,
+  "unique_ranked_apps": null,
+  "apps": 2,
+  "app_storefronts": 3,
+  "metadata_success": 3,
+  "new_apps": 2,
+  "duplicate_apps": 1,
+  "new_developers": 0,
+  "developer_website_coverage": {
+    "numerator": 0,
+    "denominator": 3,
+    "percent": 0
+  },
+  "app_website_coverage": {
+    "numerator": 1,
+    "denominator": 3,
+    "percent": 33.33
+  },
+  "privacy_url_coverage": {
+    "numerator": 3,
+    "denominator": 3,
+    "percent": 100
+  },
+  "privacy_body_success": {
+    "numerator": 3,
+    "denominator": 3,
+    "percent": 100
+  },
+  "terms_url_coverage": {
+    "numerator": 2,
+    "denominator": 3,
+    "percent": 66.67
+  },
+  "terms_body_success": {
+    "numerator": 2,
+    "denominator": 2,
+    "percent": 100
+  },
+  "custom_eula_documents": 0,
+  "apple_standard_eula_references": 2,
+  "markdown_files": 3,
+  "new_markdown": 3,
+  "duplicate_documents": 2,
+  "document_versions": 5,
+  "distinct_document_urls": 3,
+  "languages": {
+    "en": 2,
+    "en, zh-Hans": 1
+  },
+  "categories": {
+    "unknown": 3
+  },
+  "failed": 0,
+  "unsupported": 0,
+  "needs_review": 0,
+  "blocked": 1,
+  "chart_states": {},
+  "started_at": "2026-12-02T14:34:13.056Z",
+  "ended_at": "2026-12-02T14:34:32.651Z"
+}

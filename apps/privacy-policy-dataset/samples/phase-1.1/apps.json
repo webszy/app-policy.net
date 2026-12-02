@@ -1,0 +1,95 @@
+[
+  {
+    "metadata": {
+      "platform": "ios",
+      "app_id": "6444915884",
+      "storefront": "us",
+      "app_name": "Ice Cubes for Mastodon",
+      "bundle_id": "com.thomasricouard.IceCubesApp",
+      "developer_name": "Thomas Ricouard",
+      "source_url": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/README.md",
+      "app_store_url": "https://apps.apple.com/us/app/ice-cubes-for-mastodon/id6444915884",
+      "privacy_policy_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "terms_of_use_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD"
+    },
+    "metadata_evidence": [
+      "https://apps.apple.com/us/app/ice-cubes-for-mastodon/id6444915884",
+      "https://github.com/Dimillian/IceCubesApp",
+      "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/PRIVACY.MD",
+      "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/TERMS.MD"
+    ],
+    "rights_evidence": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/LICENSE",
+    "document_language": "en",
+    "links": [
+      {
+        "field": "privacy_policy_url",
+        "original_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+        "discovered_from": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/PRIVACY.MD",
+        "discovery_method": "import",
+        "discovered_at": "2026-12-02T14:12:51.367Z"
+      },
+      {
+        "field": "terms_of_use_url",
+        "original_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+        "discovered_from": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/TERMS.MD",
+        "discovery_method": "import",
+        "discovered_at": "2026-12-02T14:12:51.367Z"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "platform": "ios",
+      "app_id": "6444915884",
+      "storefront": "cn",
+      "app_name": "Ice Cubes for Mastodon",
+      "bundle_id": "com.thomasricouard.IceCubesApp",
+      "developer_name": "Thomas Ricouard",
+      "source_url": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/README.md",
+      "app_store_url": "https://apps.apple.com/cn/app/ice-cubes-for-mastodon/id6444915884",
+      "privacy_policy_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "terms_of_use_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD"
+    },
+    "metadata_evidence": [
+      "https://apps.apple.com/cn/app/ice-cubes-for-mastodon/id6444915884",
+      "https://github.com/Dimillian/IceCubesApp",
+      "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/PRIVACY.MD",
+      "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/TERMS.MD"
+    ],
+    "rights_evidence": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/LICENSE",
+    "document_language": "en",
+    "links": [
+      {
+        "field": "privacy_policy_url",
+        "original_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+        "discovered_from": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/PRIVACY.MD",
+        "discovery_method": "import",
+        "discovered_at": "2026-12-02T14:12:51.367Z"
+      },
+      {
+        "field": "terms_of_use_url",
+        "original_url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/TERMS.MD",
+        "discovered_from": "https://github.com/Dimillian/IceCubesApp/blob/98098b9c4b5928f89f338203193c2bf40ab7f38c/TERMS.MD",
+        "discovery_method": "import",
+        "discovered_at": "2026-12-02T14:12:51.367Z"
+      }
+    ]
+  },
+  {
+    "metadata": {
+      "platform": "ios",
+      "app_id": "6812269598",
+      "app_name": "BrewPing",
+      "storefront": "us",
+      "app_store_url": "https://apps.apple.com/us/app/brewping/id6812269598",
+      "app_website_url": "https://www.commitbrew.com/",
+      "source_url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/README.md"
+    },
+    "metadata_evidence": [
+      "https://github.com/banmu123/BrewPing/blob/main/docs/privacy.html",
+      "https://github.com/banmu123/BrewPing/blob/4eec31d2191e5200042eb8aa5f9f4b2153db36ba/README.md"
+    ],
+    "rights_evidence": "https://github.com/banmu123/BrewPing/blob/4eec31d2191e5200042eb8aa5f9f4b2153db36ba/LICENSE",
+    "document_language": "en, zh-Hans"
+  }
+]

@@ -1,0 +1,516 @@
+{
+  "checked": 51,
+  "matched": 51,
+  "results": [
+    {
+      "url": "https://raw.githubusercontent.com/Roenbaeck/tubeist/main/AppStore/Website/privacy-policy.html",
+      "version": 1,
+      "file": "policies/photo-video/ios-6740208994-5982c62fa61404fd4c0f.md",
+      "content_hash": "5982c62fa61404fd4c0f4247fe80352e9bfea5472b82910b26a182a35f78a13a",
+      "live_hash": "5982c62fa61404fd4c0f4247fe80352e9bfea5472b82910b26a182a35f78a13a",
+      "status": "matched",
+      "source_blocks": 38,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/JunNakarai/CloudTape/main/docs/privacy-policy.html",
+      "version": 1,
+      "file": "policies/music/ios-6770509865-4f14f2bd68efded9d0c3.md",
+      "content_hash": "4f14f2bd68efded9d0c39799ba80a25147aba961d582fb23a204f7887f708857",
+      "live_hash": "4f14f2bd68efded9d0c39799ba80a25147aba961d582fb23a204f7887f708857",
+      "status": "matched",
+      "source_blocks": 11,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/semantic-craft/iOS-vibebuddy/main/docs/privacy-policy.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6777469338-452b69d9f7debb28d040.md",
+      "content_hash": "452b69d9f7debb28d0405248a8ff317266503eef17ebab93f496d012e163ff98",
+      "live_hash": "452b69d9f7debb28d0405248a8ff317266503eef17ebab93f496d012e163ff98",
+      "status": "matched",
+      "source_blocks": 25,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/docs/privacy.html",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6812269598-2f888daba0c9f3c21d45.md",
+      "content_hash": "2f888daba0c9f3c21d45116d3edc73991378ffa27cb9a77754873959d7c4d147",
+      "live_hash": "2f888daba0c9f3c21d45116d3edc73991378ffa27cb9a77754873959d7c4d147",
+      "status": "matched",
+      "source_blocks": 165,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/onepiece92/openPeriodTracker/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/lifestyle/ios-6761253443-8ce812c3edc94ba4538b.md",
+      "content_hash": "8ce812c3edc94ba4538bae1e8a206b03631e81c7bb41b75b2f21db0178bbcbd8",
+      "live_hash": "8ce812c3edc94ba4538bae1e8a206b03631e81c7bb41b75b2f21db0178bbcbd8",
+      "status": "matched",
+      "source_blocks": 128,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/VladimirBrejcha/Rise/main/PrivacyPolicy.md",
+      "version": 1,
+      "file": "policies/health-fitness/ios-6451386327-b870b4ed79c9c61fb647.md",
+      "content_hash": "b870b4ed79c9c61fb64760246e5357b0d0fd5ab1d53f60599e6e60e703deda4b",
+      "live_hash": "b870b4ed79c9c61fb64760246e5357b0d0fd5ab1d53f60599e6e60e703deda4b",
+      "status": "matched",
+      "source_blocks": 30,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/scastiel/kado/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/health-fitness/ios-6762570244-2b7d1562267aec4bdaf5.md",
+      "content_hash": "2b7d1562267aec4bdaf5c7f373e336bca58db4037b3c4e5fe6995589b50e52c9",
+      "live_hash": "2b7d1562267aec4bdaf5c7f373e336bca58db4037b3c4e5fe6995589b50e52c9",
+      "status": "matched",
+      "source_blocks": 13,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/glarue/cairn/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/photo-video/ios-6763392945-c006c70144a942635e0f.md",
+      "content_hash": "c006c70144a942635e0fc83859d56a9d230dd838622656105ddc99b4b51dd60c",
+      "live_hash": "c006c70144a942635e0fc83859d56a9d230dd838622656105ddc99b4b51dd60c",
+      "status": "matched",
+      "source_blocks": 50,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/madeye/runse/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6766032139-20e577ed677d2d7b5e2a.md",
+      "content_hash": "20e577ed677d2d7b5e2abf1ab9ba37de5190dfd0a1d47f300fc6f0bb89d82664",
+      "live_hash": "20e577ed677d2d7b5e2abf1ab9ba37de5190dfd0a1d47f300fc6f0bb89d82664",
+      "status": "matched",
+      "source_blocks": 15,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/sudosudoku/sudo-sudoku/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/games/ios-6779813086-02d7021666e345707955.md",
+      "content_hash": "02d7021666e345707955b5f5dedef3a290e929abb7330050ecf81558778b2df2",
+      "live_hash": "02d7021666e345707955b5f5dedef3a290e929abb7330050ecf81558778b2df2",
+      "status": "matched",
+      "source_blocks": 38,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/hudishkin/AnyMetrics/main/privacy_policy.md",
+      "version": 1,
+      "file": "policies/utilities/ios-1609900961-87c4ea2ecf695d8553d6.md",
+      "content_hash": "87c4ea2ecf695d8553d65f30837cba198df9151a4cb8dd6c53e6c2c8890570d1",
+      "live_hash": "87c4ea2ecf695d8553d65f30837cba198df9151a4cb8dd6c53e6c2c8890570d1",
+      "status": "matched",
+      "source_blocks": 57,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/khmerlang/Khmerlang-Keyboard-IOS/master/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/utilities/ios-6792233688-24ca7e6fe8629a77a46a.md",
+      "content_hash": "24ca7e6fe8629a77a46ad2269b648e7f6241f8119d715e3694eff707d34f1373",
+      "live_hash": "24ca7e6fe8629a77a46ad2269b648e7f6241f8119d715e3694eff707d34f1373",
+      "status": "matched",
+      "source_blocks": 26,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/MLXBits/image-studio/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/ai-apps/macos-6818989529-9cbf0bf2a9fbc44e571f.md",
+      "content_hash": "9cbf0bf2a9fbc44e571ff03a54c9b8178445a3482eb155fc783428a04acd6985",
+      "live_hash": "9cbf0bf2a9fbc44e571ff03a54c9b8178445a3482eb155fc783428a04acd6985",
+      "status": "matched",
+      "source_blocks": 17,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/awizemann/scarf/main/scarf/docs/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6763763341-b179cabc16a85c7121b3.md",
+      "content_hash": "b179cabc16a85c7121b3c845d9dfa367e34750abd436f3bfc17bf1fb9e38afa2",
+      "live_hash": "b179cabc16a85c7121b3c845d9dfa367e34750abd436f3bfc17bf1fb9e38afa2",
+      "status": "matched",
+      "source_blocks": 91,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/scrobl/ClearQueue/main/docs/privacy.md",
+      "version": 1,
+      "file": "policies/music/ios-6832331251-bfe5bdcdadb59d78f6f5.md",
+      "content_hash": "bfe5bdcdadb59d78f6f573f4d41951fbd62d54ff303df3bfbaf840c68426f7e5",
+      "live_hash": "bfe5bdcdadb59d78f6f573f4d41951fbd62d54ff303df3bfbaf840c68426f7e5",
+      "status": "matched",
+      "source_blocks": 11,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/nathanhosselton/Fabled/master/Privacy-Policy.md",
+      "version": 1,
+      "file": "policies/games/ios-1477568586-d89e9e22626ede8aa931.md",
+      "content_hash": "d89e9e22626ede8aa931990d399e6d2eb0b6d99c45458cc095614caabec4dc18",
+      "live_hash": "d89e9e22626ede8aa931990d399e6d2eb0b6d99c45458cc095614caabec4dc18",
+      "status": "matched",
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/jtvargas/SnipKey/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/productivity/ios-6480381137-896b9ccca9d786f7f340.md",
+      "content_hash": "896b9ccca9d786f7f340510628056b738e237c092e8a6b9e3312655301b4356e",
+      "live_hash": "896b9ccca9d786f7f340510628056b738e237c092e8a6b9e3312655301b4356e",
+      "status": "matched",
+      "source_blocks": 47,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/edelstone/tock/main/privacy/index.html",
+      "version": 1,
+      "file": "policies/productivity/macos-6757497053-510fd33cdd51e5a16642.md",
+      "content_hash": "510fd33cdd51e5a1664295395c8fc5da6fad65d7b11071cdbba6ab5397bd1be6",
+      "live_hash": "510fd33cdd51e5a1664295395c8fc5da6fad65d7b11071cdbba6ab5397bd1be6",
+      "status": "matched",
+      "source_blocks": 12,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Warrfie/scrshot/main/docs/PRIVACY.md",
+      "version": 1,
+      "file": "policies/photo-video/macos-6775205507-0a9b334f6dd358230a22.md",
+      "content_hash": "0a9b334f6dd358230a2211e4e9796ae4e4eaffc0b0f0b232a390dae16fa38032",
+      "live_hash": "0a9b334f6dd358230a2211e4e9796ae4e4eaffc0b0f0b232a390dae16fa38032",
+      "status": "matched",
+      "source_blocks": 24,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/leok7v/md.too/main/docs/privacy.html",
+      "version": 1,
+      "file": "policies/productivity/ios-6767852877-13b7e529f5d22fa9fc07.md",
+      "content_hash": "13b7e529f5d22fa9fc07a603ead6b737a711b8f7b01d542180e27f525f2145e4",
+      "live_hash": "13b7e529f5d22fa9fc07a603ead6b737a711b8f7b01d542180e27f525f2145e4",
+      "status": "matched",
+      "source_blocks": 22,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/offyotto/core-monitor-app-store/main/docs/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/utilities/macos-6762558526-5e36905c5d384f1a05dc.md",
+      "content_hash": "5e36905c5d384f1a05dca48e3f10f67a54c0f98cc395d2ba66dacf502a8d6764",
+      "live_hash": "5e36905c5d384f1a05dca48e3f10f67a54c0f98cc395d2ba66dacf502a8d6764",
+      "status": "matched",
+      "source_blocks": 29,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/f/textream/master/docs/privacy.html",
+      "version": 1,
+      "file": "policies/productivity/ios-6800061488-58d9a0612a85219eb03f.md",
+      "content_hash": "58d9a0612a85219eb03f3c3a03fccc09fecd6979ea5d2ea48965ab979e1a522b",
+      "live_hash": "58d9a0612a85219eb03f3c3a03fccc09fecd6979ea5d2ea48965ab979e1a522b",
+      "status": "matched",
+      "source_blocks": 42,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/infera/cronica/main/web/public/privacy/index.html",
+      "version": 1,
+      "file": "policies/entertainment/ios-1614950275-6a140815afb4714f138d.md",
+      "content_hash": "6a140815afb4714f138dd2b076d19dfa26e488520e505f87818e7c5064391e55",
+      "live_hash": "6a140815afb4714f138dd2b076d19dfa26e488520e505f87818e7c5064391e55",
+      "status": "matched",
+      "source_blocks": 29,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Mesutcydev/ios-local-llm/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6770114399-6bad15c09b9a1f49a4dd.md",
+      "content_hash": "6bad15c09b9a1f49a4ddb19eb2b7a7b4ebf867e9ad07d019fc600440fccbc3c3",
+      "live_hash": "6bad15c09b9a1f49a4ddb19eb2b7a7b4ebf867e9ad07d019fc600440fccbc3c3",
+      "status": "matched",
+      "source_blocks": 35,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/snana7mi/conchtalk/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6759644121-ad4939965a7eb2e1914f.md",
+      "content_hash": "ad4939965a7eb2e1914f55472391c7728c23806c5bc2f34fdef6a30f0b631f70",
+      "live_hash": "ad4939965a7eb2e1914f55472391c7728c23806c5bc2f34fdef6a30f0b631f70",
+      "status": "matched",
+      "source_blocks": 42,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/apoorvdarshan/scowld/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6760672848-a530ea9a9ce11dc8cea9.md",
+      "content_hash": "a530ea9a9ce11dc8cea971e8a9449a5afcbc6921cf4b5b1180ea2305f6e1e8d6",
+      "live_hash": "a530ea9a9ce11dc8cea971e8a9449a5afcbc6921cf4b5b1180ea2305f6e1e8d6",
+      "status": "matched",
+      "source_blocks": 95,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/pinto-notes/pinto-notes/main/docs/privacy-policy.md",
+      "version": 1,
+      "file": "policies/ai-apps/ios-6817253103-128e735e1f309544c341.md",
+      "content_hash": "128e735e1f309544c3418cdc63fc3fdb9e23de8a47794e51efdade6c06dbd564",
+      "live_hash": "128e735e1f309544c3418cdc63fc3fdb9e23de8a47794e51efdade6c06dbd564",
+      "status": "matched",
+      "source_blocks": 93,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/gilliganh10/slowdan2/master/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/music/ios-6755439724-7a2d61a58e4f00b37944.md",
+      "content_hash": "7a2d61a58e4f00b379445f7c7b26ab586b1ca30861ce572282548e4005fbd9fd",
+      "live_hash": "7a2d61a58e4f00b379445f7c7b26ab586b1ca30861ce572282548e4005fbd9fd",
+      "status": "matched",
+      "source_blocks": 89,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/sawtoothdata/FreePace/main/PRIVACY-POLICY.md",
+      "version": 1,
+      "file": "policies/health-fitness/ios-6760371864-e76166da7e25d60efea8.md",
+      "content_hash": "e76166da7e25d60efea82a334c14cf4c73f9b9a32bbb8488fbc5a69f086da2ff",
+      "live_hash": "e76166da7e25d60efea82a334c14cf4c73f9b9a32bbb8488fbc5a69f086da2ff",
+      "status": "matched",
+      "source_blocks": 32,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/woutervanwijk/pagesleuth/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/utilities/ios-6759335719-df0baef2e6f2f39c4721.md",
+      "content_hash": "df0baef2e6f2f39c47211a85f5e06c625dc573b6bd091dd0b919a35eed67632a",
+      "live_hash": "df0baef2e6f2f39c47211a85f5e06c625dc573b6bd091dd0b919a35eed67632a",
+      "status": "matched",
+      "source_blocks": 25,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ptylr/LibreArm/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/medical/ios-6752661389-73b1fb62f107b65ace62.md",
+      "content_hash": "73b1fb62f107b65ace62ffe7a3a6d53e8567ae4597df5989809cd50fd91467f1",
+      "live_hash": "73b1fb62f107b65ace62ffe7a3a6d53e8567ae4597df5989809cd50fd91467f1",
+      "status": "matched",
+      "source_blocks": 29,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/akopulko/notra/master/docs/privacy.html",
+      "version": 1,
+      "file": "policies/productivity/ios-6809414279-19ebd167f28f24eb65b0.md",
+      "content_hash": "19ebd167f28f24eb65b0de79ca039e48675058dcf1bedc797e2fc018407ca450",
+      "live_hash": "19ebd167f28f24eb65b0de79ca039e48675058dcf1bedc797e2fc018407ca450",
+      "status": "matched",
+      "source_blocks": 20,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/demosten-com/SrednaBG/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/navigation/ios-6773132524-335c59fe9f30a8787e68.md",
+      "content_hash": "335c59fe9f30a8787e684071d70b9d0f82a7cfe83620c3cb1151bd95406ff782",
+      "live_hash": "335c59fe9f30a8787e684071d70b9d0f82a7cfe83620c3cb1151bd95406ff782",
+      "status": "matched",
+      "source_blocks": 37,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Galaxy-rio/SudokuYou/master/PRIVACY.md",
+      "version": 1,
+      "file": "policies/games/android-com.galaxyrio.sudokusolver-f6b06f6a3c6b348e108c.md",
+      "content_hash": "f6b06f6a3c6b348e108c48b2c4ddee6df800d6b15e6058a742bf67c31de4e757",
+      "live_hash": "f6b06f6a3c6b348e108c48b2c4ddee6df800d6b15e6058a742bf67c31de4e757",
+      "status": "matched",
+      "source_blocks": 21,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/NeatCode-Labs/TabGreater/main/docs/PRIVACY.md",
+      "version": 1,
+      "file": "policies/finance/android-com.neatcode.tabgreater-4761382a129aefea6fec.md",
+      "content_hash": "4761382a129aefea6fecdb01b391b8a3f81a8411a0bd9a92ea58c91510f964e7",
+      "live_hash": "4761382a129aefea6fecdb01b391b8a3f81a8411a0bd9a92ea58c91510f964e7",
+      "status": "matched",
+      "source_blocks": 20,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/newo-ether/Agora/master/PRIVACY.md",
+      "version": 1,
+      "file": "policies/ai-apps/android-com.newoether.agora-f6e2427e228d690ea8f1.md",
+      "content_hash": "f6e2427e228d690ea8f16bd6a280e3e6f13be1de6efd794a73b74e8e3f348000",
+      "live_hash": "f6e2427e228d690ea8f16bd6a280e3e6f13be1de6efd794a73b74e8e3f348000",
+      "status": "matched",
+      "source_blocks": 28,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/oikumene-works/visual-routines/main/docs/privacy-policy.md",
+      "version": 1,
+      "file": "policies/lifestyle/android-io.github.ewoc2026.visualroutines-81ed7518bc606056655a.md",
+      "content_hash": "81ed7518bc606056655abb608167c96ca858ebff6646c4569f337a25b52782db",
+      "live_hash": "81ed7518bc606056655abb608167c96ca858ebff6646c4569f337a25b52782db",
+      "status": "matched",
+      "source_blocks": 21,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/usamaiqb/mark-reader/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/productivity/android-com.markreader-f016a921058ab461b441.md",
+      "content_hash": "f016a921058ab461b441f6c12191703464a500dab04ce12a004fd92c35b7287c",
+      "live_hash": "f016a921058ab461b441f6c12191703464a500dab04ce12a004fd92c35b7287c",
+      "status": "matched",
+      "source_blocks": 25,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/AlexMollard/Ironvellum/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/health-fitness/android-com.ironvellum.app-5ba1bd6c9dabd708fbb4.md",
+      "content_hash": "5ba1bd6c9dabd708fbb42918e193d75929a951efeee6610811276b52d64f22d7",
+      "live_hash": "5ba1bd6c9dabd708fbb42918e193d75929a951efeee6610811276b52d64f22d7",
+      "status": "matched",
+      "source_blocks": 92,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/qownnotes/qownnotes-android/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/productivity/android-org.qownnotes.mobile-c9f888ea0b14fee8b54b.md",
+      "content_hash": "c9f888ea0b14fee8b54bfc7136675cde3cfa97fed6c8c75999f4a6f9d5f79637",
+      "live_hash": "c9f888ea0b14fee8b54bfc7136675cde3cfa97fed6c8c75999f4a6f9d5f79637",
+      "status": "matched",
+      "source_blocks": 20,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/PixelPlayerHQ/PixelPlayerOSS/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/music/android-com.lostf1sh.pixelplayeross-7ba2dc40b1e9c31df64a.md",
+      "content_hash": "7ba2dc40b1e9c31df64a8cac98930463d3c4a3b80ee73d1f59375458966c2317",
+      "live_hash": "7ba2dc40b1e9c31df64a8cac98930463d3c4a3b80ee73d1f59375458966c2317",
+      "status": "matched",
+      "source_blocks": 19,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/usamaiqb/network-scanner/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/utilities/android-com.networkscanner.app-f9e51920172ace79a371.md",
+      "content_hash": "f9e51920172ace79a3713c2055c534ff33aad7d6f7feddbe52469422f82d36aa",
+      "live_hash": "f9e51920172ace79a3713c2055c534ff33aad7d6f7feddbe52469422f82d36aa",
+      "status": "matched",
+      "source_blocks": 44,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/msbelaid/PlugBrain/master/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/lifestyle/android-app.plugbrain.android-3551c0cad6481c34b1f9.md",
+      "content_hash": "3551c0cad6481c34b1f91e65c59b3cffebdbc95e7f7a9034bd71a74841acc011",
+      "live_hash": "3551c0cad6481c34b1f91e65c59b3cffebdbc95e7f7a9034bd71a74841acc011",
+      "status": "matched",
+      "source_blocks": 32,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/lihongxi-g/osmium-authenticator/main/PRIVACY.md",
+      "version": 1,
+      "file": "policies/utilities/android-com.safekey.authenticator-2121115c3324133fcc60.md",
+      "content_hash": "2121115c3324133fcc6042e7bec30cd9a9e0a4219250ec01c226eedb2a4636bb",
+      "live_hash": "2121115c3324133fcc6042e7bec30cd9a9e0a4219250ec01c226eedb2a4636bb",
+      "status": "matched",
+      "source_blocks": 22,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dmici/baby-touch-lock/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/utilities/android-com.babytouchlock-5b500fd6008672c51e3b.md",
+      "content_hash": "5b500fd6008672c51e3b44b228e6220b92f16ceefc75dedb12355c5b6aa42c34",
+      "live_hash": "5b500fd6008672c51e3b44b228e6220b92f16ceefc75dedb12355c5b6aa42c34",
+      "status": "matched",
+      "source_blocks": 37,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/dz0nni/voicebell/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/utilities/android-com.voicebell.clock-b1683df519656f482fc0.md",
+      "content_hash": "b1683df519656f482fc04f9454efe7b0470f756c170b2a1b28d023405277c087",
+      "live_hash": "b1683df519656f482fc04f9454efe7b0470f756c170b2a1b28d023405277c087",
+      "status": "matched",
+      "source_blocks": 246,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/NeatCode-Labs/fixupxer/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/utilities/android-com.fixupxer-287d3eb84049d13630be.md",
+      "content_hash": "287d3eb84049d13630be3c3762004d79717f9de1220bcebc5aaa72f956042cfa",
+      "live_hash": "287d3eb84049d13630be3c3762004d79717f9de1220bcebc5aaa72f956042cfa",
+      "status": "matched",
+      "source_blocks": 50,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ATGPlatforms/vaayil/main/docs/privacy-policy.md",
+      "version": 1,
+      "file": "policies/utilities/android-dev.vaayil.android-617ffce63b9c5a3c2ab1.md",
+      "content_hash": "617ffce63b9c5a3c2ab14004b657413839859ec54789692a086940e50c6020cd",
+      "live_hash": "617ffce63b9c5a3c2ab14004b657413839859ec54789692a086940e50c6020cd",
+      "status": "matched",
+      "source_blocks": 24,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/LiberiFatali/starpath/main/docs/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/navigation/android-app.starpath-8e9241a8f0c2b76dce7a.md",
+      "content_hash": "8e9241a8f0c2b76dce7a15401ddde7d1fdfe62dc337002a9d6ea8b6c9452d101",
+      "live_hash": "8e9241a8f0c2b76dce7a15401ddde7d1fdfe62dc337002a9d6ea8b6c9452d101",
+      "status": "matched",
+      "source_blocks": 33,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/alhaq-studio/amnishield-android/main/PRIVACY_POLICY.md",
+      "version": 1,
+      "file": "policies/lifestyle/android-com.alhaq.deenshield-d0f0f1fd68ace6965ed3.md",
+      "content_hash": "d0f0f1fd68ace6965ed3a7487f76b03b9d71bd0dfcf7216ba9dbd61335d1b573",
+      "live_hash": "d0f0f1fd68ace6965ed3a7487f76b03b9d71bd0dfcf7216ba9dbd61335d1b573",
+      "status": "matched",
+      "source_blocks": 111,
+      "unmatched_blocks": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Dimillian/IceCubesApp/main/PRIVACY.MD",
+      "version": 1,
+      "file": "policies/social-networking/ios-6444915884-25312b5f2b60950265d8.md",
+      "content_hash": "25312b5f2b60950265d8e9506713b8af2fe08331bbde378f492b7449f77837ed",
+      "live_hash": "25312b5f2b60950265d8e9506713b8af2fe08331bbde378f492b7449f77837ed",
+      "status": "matched",
+      "source_blocks": 3,
+      "unmatched_blocks": 0
+    }
+  ]
+}

@@ -2,6 +2,10 @@
 
 ## Architecture
 
+仓库采用 pnpm workspace。Nuxt 应用位于 `apps/web/`，下文的应用源码、测试、迁移和环境文件路径均相对此目录。开发与验证命令可从仓库根目录运行。
+
+`apps/privacy-policy-dataset/` 是独立 Node.js 法律协议采集器。根命令 `collector:*` 操作其榜单、地区 JSON、许可正文和可恢复索引，`privacy:*` 操作旧版隐私数据。采集来源、自动访问与留存分别核实授权。Phase 1.1 仅执行最多五个真实 App 的样本验证，批量任务须等待 Phase 1.2 指令。遵循[采集器开发约定](apps/privacy-policy-dataset/AGENTS.md)。
+
 使用 Nuxt 4、严格 TypeScript、pnpm、Cloudflare Workers、D1、Drizzle ORM 和 Clerk。样式使用 Tailwind CSS 4。输入校验使用 Zod，首版可视化编辑器使用 Milkdown Crepe。变更技术栈前须取得项目维护者同意。数据库、会话和密钥访问限于 `server/`。`app/` 和 `shared/` 不得导入服务端模块。
 
 The editor implementation must remain replaceable. Markdown is the canonical document format. Business logic must not depend on vendor-specific editor APIs or document schemas.
