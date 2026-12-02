@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app-policy",
+  "main": "./.output/server/index.mjs",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_compat_v2"],
+  // Local D1 uses the binding name. Set the real database_id before any remote use.
+  "d1_databases": [{ "binding": "DB", "database_name": "app-policy", "migrations_dir": "drizzle/migrations" }],
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./.output/public/"
+  }
+}

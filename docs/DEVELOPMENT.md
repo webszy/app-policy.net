@@ -1,0 +1,68 @@
+# 开发说明
+
+## 技术与目录
+
+Nuxt 4、严格 TypeScript、Tailwind CSS 4、Clerk Nuxt SDK 2、Nitro `cloudflare-module`、Cloudflare D1、Drizzle ORM。Node.js 24、pnpm 11.25.0。Nuxt 与 Wrangler 兼容日期均为 `2026-11-27`。`pnpm dev` 提供热更新和本地绑定模拟，`pnpm build` 后的 `pnpm preview` 使用 workerd。
+
+| 路径 | 职责 |
+| --- | --- |
+| `app/components/auth/`、`app/pages/`、`app/middleware/` | Clerk 组件、页面和 Dashboard 导航守卫 |
+| `shared/utils/dashboard-target.ts` | 登录完成后允许返回的站内目标 |
+| `server/plugins/clerk-config.ts`、`server/utils/auth.ts` | 绑定请求级私钥、标记响应私有、读取已验证的 Clerk 会话 |
+| `server/api/account.get.ts`、`server/services/account.ts` | 按会话初始化业务用户，返回本人的额度 |
+| `server/db/` | 唯一的表结构定义和请求级 D1 入口 |
+| `drizzle/migrations/` | 版本化 SQL 和用于生成后续差异的 Drizzle 元数据 |
+| `tests/` | Node 测试、隔离 workerd/D1、对运行中服务的匿名冒烟检查 |
+
+## 本地和远程 D1
+
+`DB` 来自 `event.context.cloudflare.env.DB`。开发服务与 CLI 均使用 `.wrangler/state` 内的本地数据库。根配置省略远程 `database_id`。测试使用独立的临时 D1 实例。新增字段时先改 `server/db/schema.ts`，生成并审阅 SQL 后再执行迁移。
+
+| 操作 | 命令 |
+| --- | --- |
+| 生成带说明的迁移 | `pnpm db:generate --name change_name` |
+| 查看本地待执行迁移 | `pnpm db:status` |
+| 应用本地迁移 | `pnpm db:migrate:local` |
+| 更新 Worker 类型 | `pnpm cf-typegen`，安装依赖时也会生成 |
+| 检查远程待执行迁移 | `pnpm exec wrangler d1 migrations list DB --remote --config wrangler.jsonc` |
+| 手动执行已授权的远程迁移 | `pnpm db:migrate:remote` |
+
+远程使用前，由维护者选择目标账号与真实数据库，将其名称和 `database_id` 写入 `wrangler.jsonc` 的 `DB` 项。先审核迁移列表和备份，再按目标环境授权执行。`pnpm run deploy` 会上传 Worker；在缺少真实绑定 ID 时执行部署可能触发 Wrangler 的资源自动配置。修改绑定或公钥后须重新构建，由 Nitro 生成 `.output/server/wrangler.json`。迁移命令固定使用根配置中的迁移目录。
+
+## Clerk 和会话验收
+
+本机 `pnpm dev` 从 `.env` 读取公钥和服务端私钥。为 Worker 构建提供公钥，在本地 `.dev.vars` 或线上 Worker Secrets 设置同一实例的 `NUXT_CLERK_SECRET_KEY`。私钥必须留在服务端。未启用 Clerk 时匿名私有 API 返回 401。启用模块但缺失私钥会返回 503。开发或预览时清空浏览器会话以测试匿名分支。
+
+在本项目的真实 Clerk 开发实例中启用所需登录方式。打开 `/dashboard?view=list`，验证跳转、注册或登录、返回目标地址和用户菜单。登录后 `GET /api/account` 应返回 200 和 `appLimit`。重复访问后确认 D1 只保留一条对应用户记录。用 User Button 退出后再次请求 Dashboard 和 API，预期分别跳转及返回 401。切换账号并核对额度和会话隔离。请勿将 Cookie、令牌、Secret Key 或真实用户标识写入报告。
+
+## 数据与额度
+
+`users.id` 是 Clerk User ID。首次访问业务账户接口时，服务端使用冲突忽略插入并读取现有行。`app_limit` 默认为 1，数据库约束允许 1 或 20。指定主账号通过受控数据库操作升额。在确认目标数据库和 Clerk User ID 后，使用参数绑定执行以下更新，并核对恰好一行发生变化。用户须先完成一次业务账户初始化。
+
+```sql
+UPDATE users SET app_limit = 20, updated_at = unixepoch() WHERE id = ?;
+```
+
+`apps.id` 和 `apps.public_id` 由服务端分别生成，公开标识具有唯一索引。`apps.user_id` 具备外键和查询索引。两个表的时间戳单位均为 Unix 秒。额度只控制可创建 App 的数量，授权仍需检查资源 Owner。
+
+[Clerk Nuxt SDK](https://clerk.com/docs/reference/nuxt/overview) · [Cloudflare D1 迁移](https://developers.cloudflare.com/d1/reference/migrations/) · [Drizzle D1](https://orm.drizzle.team/docs/connect-cloudflare-d1)
+
+## App 管理开发与测试
+
+Dashboard 列表使用 `GET /api/apps`，详情使用 `/api/apps/:id`。服务端复用 Clerk 与请求级 `DB`，通过 `server/services/apps.ts` 实施 Owner 过滤、额度和持久化。输入校验由前后端共用的严格 Zod schema 提供。有文档的 App 返回删除冲突。详见 [App 管理](APP_MANAGEMENT.md)。
+
+`pnpm test` 对隔离 D1 运行用户映射、数据库约束、名称、Owner 和并发额度测试。`pnpm test:ui` 复制应用源码到临时目录，用独立的本地 D1 和固定测试身份启动 workerd，执行真实页面和 HTTP 接口，再清理临时目录。测试依赖本机 Chrome；如需指定浏览器，可设置 `CHROME_PATH`。真实 Clerk 登录、登出及跨账号切换仍按上文使用开发实例单独验收。
+
+## Phase 3 开发入口
+
+`0001_document_drafts.sql` 创建 Documents 和 Drafts。更新工作区后运行 `pnpm db:migrate:local` 和 `pnpm db:status`。本阶段沿用现有绑定及 Clerk 配置。打开 `/dashboard/apps/:id/documents/:doc` 进入编辑页。
+
+| 路径 | 职责 |
+| --- | --- |
+| `server/services/documents.ts`、`server/api/apps/[id]/documents/` | Owner 过滤、元数据、原子建档、按 revision 保存 |
+| `app/components/documents/`、`app/composables/useDocumentAutosave.ts` | 列表、工作区、保存状态及主题预览 |
+| `app/components/editor/` | 可替换的 Markdown 编辑器及客户端实现 |
+| `shared/schemas/document.ts`、`shared/utils/markdown.ts` | 输入校验、大小限制及安全渲染 |
+| `tests/documents.test.mjs`、`tests/document-browser.mjs` | 隔离 D1、编辑器契约、Markdown 往返和浏览器并发场景 |
+
+浏览器测试把 `tests/editor-contract.vue.fixture` 复制到临时应用内以验证组件契约。身份夹具也只存在于临时副本。使用 `APP_POLICY_UI_DEV=1 pnpm test:ui` 可对相同临时应用运行 Nuxt 开发模式浏览器测试。测试后在 `pnpm dev` 与 `pnpm preview` 上分别运行 `node tests/public-routes.mjs http://127.0.0.1:PORT`。真实中文输入法验收需在目标系统实际完成候选选择、组合输入、撤销、保存和刷新。

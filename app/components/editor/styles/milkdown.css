@@ -1,0 +1,12 @@
+@import '@milkdown/crepe/theme/common/prosemirror.css';
+@import '@milkdown/crepe/theme/common/reset.css';
+@import '@milkdown/crepe/theme/common/block-edit.css';
+@import '@milkdown/crepe/theme/common/toolbar.css';
+@import '@milkdown/crepe/theme/common/placeholder.css';
+@import '@milkdown/crepe/theme/common/list-item.css';
+@import '@milkdown/crepe/theme/common/link-tooltip.css';
+@import '@milkdown/crepe/theme/common/table.css';
+@import '@milkdown/crepe/theme/frame.css';
+@import '@milkdown/crepe/theme/frame-dark.css' (prefers-color-scheme: dark);
+.document-editor .milkdown { --crepe-color-background: var(--color-paper); --crepe-color-on-background: var(--color-ink); }
+.document-editor .milkdown .ProseMirror { padding: 1.5rem clamp(2rem,6vw,4rem); min-height: 45vh; overflow-wrap: anywhere; }

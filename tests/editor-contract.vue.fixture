@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import MarkdownEditor from '~/components/editor/MarkdownEditor.vue'
+import type { MarkdownEditorExpose } from '~/components/editor/types'
+const text = ref('# Original')
+const api = useTemplateRef<MarkdownEditorExpose>('api')
+const shown = ref(true)
+const locked = ref(false)
+const updates = ref(0)
+const ready = ref(0)
+const focuses = ref(0)
+const blurs = ref(0)
+const snapshot = ref('')
+</script>
+<template>
+  <main>
+    <MarkdownEditor v-if="shown" ref="api" v-model="text" :readonly="locked" placeholder="Add a clause" @update:model-value="updates++" @ready="ready++" @focus="focuses++" @blur="blurs++" />
+    <output id="events">{{ updates }} / {{ ready }} / {{ focuses }} / {{ blurs }}</output>
+    <button @click="text = 'New clause'">Load</button>
+    <button @click="api?.setMarkdown('Another clause')">Replace</button>
+    <button @click="snapshot = api?.getMarkdown() ?? ''">Read</button>
+    <button @click="api?.focus()">Focus</button>
+    <button @click="locked = !locked">Readonly</button>
+    <button @click="shown = !shown">Mount</button>
+    <output id="snapshot">{{ snapshot }}</output>
+  </main>
+</template>

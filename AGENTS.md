@@ -1,0 +1,33 @@
+# app-policy.net 开发约定
+
+## Architecture
+
+使用 Nuxt 4、严格 TypeScript、pnpm、Cloudflare Workers、D1、Drizzle ORM 和 Clerk。样式使用 Tailwind CSS 4。输入校验使用 Zod，首版可视化编辑器使用 Milkdown Crepe。变更技术栈前须取得项目维护者同意。数据库、会话和密钥访问限于 `server/`。`app/` 和 `shared/` 不得导入服务端模块。
+
+The editor implementation must remain replaceable. Markdown is the canonical document format. Business logic must not depend on vendor-specific editor APIs or document schemas.
+
+编辑器依赖限于适配层。文档、预览和自动保存只使用 Markdown 字符串。所有草稿更新必须在同一次写入内匹配 Owner、App、Document 和 revision。
+
+## Security
+
+每个私有 API 都必须在服务端验证身份、权限和资源归属。页面中间件只承担导航职责。Markdown 生成的 HTML 必须先通过安全清理再输出，并限制危险链接和原始 HTML。生产密钥通过 Cloudflare Secrets 管理，禁止将密钥写入代码、日志、API 响应或客户端。管理员标识和权限判定仅在服务端处理。
+
+## Data
+
+Draft 与 Published Version 严格分离。只允许显式发布生成新版本，公开页面只读取已发布版本。为公开地址保留独立、不可变的 `public_id`，使 App 改名、调整主题或再次发布后地址保持稳定。所有数据库变更使用版本化 Migration。服务端执行 App 配额，普通用户最多 1 个，管理员最多 20 个。
+
+## Scope
+
+只实现当前阶段约定的功能。v0 范围外包括支付、订阅、团队协作、AI 生成和 App Transfer。完成阶段验收后停止，等待下一阶段指令。创建云资源和部署均须明确授权。
+
+## Quality
+
+每次修改后执行 `pnpm typecheck`、`pnpm lint` 和 `pnpm build`。运行时改动还需在 `pnpm dev` 和构建后的 `pnpm preview` 中复核受影响的路由。记录真实结果和失败原因，无法验证的项目标记为未验证。
+
+## Documentation
+
+重要目录、环境、构建或部署流程变更须同步更新 README.md 和 docs/DEVELOPMENT.md。新增配置同步维护 .env.example，示例值保持为空或使用明显的占位符。
+
+## 身份与 D1
+
+私有路由使用 `requireAuth(event)` 取得 Clerk 会话身份。只从当前请求的 `DB` 绑定创建 Drizzle 实例。修改 `server/db/schema.ts` 后生成并审阅迁移，默认在本地应用。主账号额度通过受控数据库操作维护；额度不会授予跨用户读取或写入权限。修改后还需执行 `pnpm test`。真实 Clerk 验收与隔离测试身份的结果分别记录。App 读写 SQL 必须检查当前 Owner，创建必须在同一数据库语句中检查额度并写入。App 管理界面改动后执行 `pnpm test:ui`。

@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf9f5;
+  --color-ink: #172e2a;
+  --color-muted: #48615b;
+  --color-line: #d5dfd8;
+  --color-accent: #176450;
+  --color-on-accent: #ffffff;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #132520;
+    --color-ink: #eef3ec;
+    --color-muted: #b2c9be;
+    --color-line: #375248;
+    --color-accent: #9edcbd;
+    --color-on-accent: #10271e;
+  }
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.brand-mark {
+  width: 1rem;
+  height: 1.25rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 2px 5px 2px 2px;
+  box-shadow: -3px 3px var(--color-paper), -4px 4px var(--color-accent);
+}
+
+.page-title { @apply font-serif text-4xl tracking-tight sm:text-5xl; }
+.section-title { @apply font-serif text-2xl; }
+.panel { @apply min-w-0 rounded-xl border border-line p-6; }
+.action { @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-line px-4 py-2 text-sm font-medium hover:border-accent disabled:cursor-not-allowed disabled:opacity-50; }
+.primary-action { @apply border-accent bg-accent text-on-accent; }
+.danger-action { @apply border-red-800 bg-red-800 text-white; }
+.app-dialog { @apply fixed m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-line bg-paper p-6 text-ink shadow-lg; }
+.app-dialog::backdrop { background: rgb(10 25 22 / 55%); }
