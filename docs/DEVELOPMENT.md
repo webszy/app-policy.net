@@ -8,7 +8,7 @@ Nuxt 4、严格 TypeScript、Tailwind CSS 4、Clerk Nuxt SDK 2、Nitro `cloudfla
 
 从原单包布局升级的已有检出，应先停止本地服务。将原根目录中已有的 `.env`、`.dev.vars` 及其环境变体移到 `apps/web/`。如需沿用本地数据库，在首次启动服务或运行迁移前，将原 `.wrangler/state/` 移到 `apps/web/.wrangler/state/`。
 
-App 法律采集器在 `apps/privacy-policy-dataset/`，依赖由根目录共享锁文件管理。`pnpm collector:sample` 处理独立样本，`pnpm collector:validate --samples` 校验本地文件，`pnpm collector:stats --samples` 写出统计。真实数据和测试夹具位于不同目录。旧版数据使用 `privacy:*` 命令。[采集器开发和恢复说明](../apps/privacy-policy-dataset/README.md) · [来源核验](source-verification.md)
+App 法律采集器在 `apps/privacy-policy-dataset/`，依赖由根目录共享锁文件管理。`pnpm collector:sample` 处理独立样本，`pnpm collector:validate --samples` 校验本地文件，`pnpm collector:stats --samples` 写出统计。来源适配器和队列共用 `src/sources/policy.ts`。`pnpm collector:charts` 只读预览，`pnpm collector:probe` 小样本检查接口能力。RSS 总榜、Lookup 地区元数据和无排名 Search 各有独立决策。真实数据和测试夹具位于不同目录。旧版数据使用 `privacy:*` 命令。[采集器开发和恢复说明](../apps/privacy-policy-dataset/README.md) · [来源核验](source-verification.md)
 
 Phase 1.2 的 `collector:agent --samples` 使用 `samples/phase-1.2/`，支持一行一条 JSON 请求或 `--input FILE`。`src/agent/` 实现来源快照、选区和验证，`data/state/agent-tasks/` 保存逐地区的计划、证据、检查结果和文件路径。原文复核会按已保存计划重放。单榜 Agent 模式使用 `collector:run --next --agent` 准备任务，再由 `collector:agent --chart` 读取排名顺序。运行 `COLLECTOR_TEST_BROWSER=1 pnpm test` 验证需要本机 Chrome 的受限渲染。[工具与恢复示例](../apps/privacy-policy-dataset/AGENT_WORKFLOW.md) · [样本验收](../apps/privacy-policy-dataset/samples/phase-1.2/VERIFICATION.md)
 

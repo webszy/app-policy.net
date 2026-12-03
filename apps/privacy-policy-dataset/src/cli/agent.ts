@@ -15,6 +15,7 @@ import { importApp } from '../discovery/process.ts'
 import { Issue, reviewedSources } from '../model.ts'
 import { Network, safeTransport } from '../network.ts'
 import { AppleCharts, configuration } from '../sources/apple/charts.ts'
+import { fetchDenied } from '../sources/policy.ts'
 import { readImport } from '../sources/import.ts'
 import { Dataset } from '../storage/legal.ts'
 import { exclusive, optional, report } from '../store.ts'
@@ -46,6 +47,8 @@ async function main() {
       next: { type: 'boolean' },
       resume: { type: 'boolean' },
       'until-remaining': { type: 'string' },
+      'safety-buffer': { type: 'string' },
+      'max-apps': { type: 'string' },
       data: { type: 'string' },
       reports: { type: 'string' },
       config: { type: 'string' },
@@ -55,8 +58,9 @@ async function main() {
       input: { type: 'string' }
     }
   })
-  const scheduled = !!(v.next || v.resume || v['until-remaining'] !== undefined)
-  if (scheduled && (v.samples || v.input)) throw new Issue('budget_run_requires_chart_queue')
+  const scheduled = !!(v.next || v.resume || v['until-remaining'] !== undefined || v['max-apps'] !== undefined)
+  if (scheduled && (v.samples || v.input)) throw new Issue('budget_run_requires_formal_dataset')
+  const maxApps = v['max-apps'] === undefined ? undefined : z.coerce.number().int().positive().parse(v['max-apps'])
   const sample = join(pkg, 'samples/phase-1.2')
   const root = await physical(v.data ? caller(v.data) : join(v.samples ? sample : pkg, 'data'))
   const old = await physical(join(pkg, 'samples/phase-1.1'))
@@ -75,8 +79,10 @@ async function main() {
     queue,
     categories
   } = await configuration(v.config ? caller(v.config) : join(pkg, 'config'))
-  let policy = dispatchPolicy(settings.budget, v['until-remaining'])
-  if (scheduled && policy.minimumRemainingPercent < 30) policy = dispatchPolicy(settings.budget, 30)
+  const budget = { ...settings.budget, safetyBufferPercent: v['safety-buffer'] === undefined ?
+    settings.budget.safetyBufferPercent : z.coerce.number().int().min(0).max(100).parse(v['safety-buffer']) }
+  let policy = dispatchPolicy(budget, v['until-remaining'])
+  if (scheduled && policy.minimumRemainingPercent < 30) policy = dispatchPolicy(budget, 30)
   const reports = v.reports ? caller(v.reports) : join(dirname(root), 'reports')
   const server = new AppServer(caller('.'))
   const guard = new BudgetGuard(server, policy)
@@ -105,10 +111,10 @@ async function main() {
       let pending = Promise.resolve()
       const network = new Network(
         transport,
-        settings.source_approvals.some((s) => s.source === 'apple-lookup') ? 3200 : 1100,
+        1100,
         {
           deadlines,
-          allowFetch: (url) => !access.restricted.some((r) => r.url === url && !r.allow_fetch),
+          allowFetch: (url) => !fetchDenied(url, access.restricted),
           save: (next) => (pending = pending.then(() => report(pace, next)))
         }
       )
@@ -121,7 +127,7 @@ async function main() {
           ...access,
           settings,
           browser: !!v.browser,
-          chartOnly: scheduled || !!v.chart,
+          chartOnly: !!v.chart,
           lazyChart: scheduled,
           beforeClaim: scheduled
             ? undefined
@@ -166,13 +172,15 @@ async function main() {
             workflow,
             initialCheckpoint,
             next: !!v.next,
+            maxApps,
+            chartOnly: !!v.chart,
             signal: controller.signal,
             runOptions: {
               network,
-              adapter: new AppleCharts(network, settings.source_approvals),
+              adapter: new AppleCharts(network, settings),
               ...access,
               browser: !!v.browser,
-              metadataRights: settings.source_approvals.find((a) => a.source === 'apple-lookup')?.evidence,
+              sourcePolicy: settings,
               sites: settings.website_permissions,
               maxDepth: settings.max_depth,
               maxPages: settings.max_pages,
@@ -180,7 +188,7 @@ async function main() {
             }
           })
           console.log(JSON.stringify(result, null, 2))
-          if (!['completed', 'next_region_finished'].includes(result.stop_reason)) process.exitCode = 2
+          if (!['completed', 'next_region_finished', 'app_limit_reached'].includes(result.stop_reason)) process.exitCode = 2
           if (result.publications.some((p) => p.error)) process.exitCode = 1
         } finally {
           process.off('SIGINT', stop)

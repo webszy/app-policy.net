@@ -14,6 +14,8 @@ import { AgentTools } from '../src/agent/workflow.ts'
 import { Network } from '../src/network.ts'
 import { configuration, freezeSnapshot } from '../src/sources/apple/charts.ts'
 import { Dataset } from '../src/storage/legal.ts'
+import { enqueueSources } from '../src/sources/independent.ts'
+import { chartJobs, queueStatus } from '../src/agent/budget-queue.ts'
 import { chartKey, metadataSchema, type Chart } from '../src/validators/legal.ts'
 
 const execute = promisify(execFile)
@@ -249,13 +251,13 @@ async function fixture() {
       })
     )
   }
-  function options(store = db) {
+  function options(store = db, chartOnly = true) {
     const tools = new AgentTools(store, {
       network,
       grants: [],
       browser: false,
       settings,
-      chartOnly: true,
+      chartOnly,
       lazyChart: true,
       reports
     })
@@ -267,6 +269,7 @@ async function fixture() {
       runOptions,
       workflow: 'Fixture workflow',
       next: false,
+      chartOnly,
       openTools: async () => tools
     }
   }
@@ -310,6 +313,19 @@ function worker(
   return agent
 }
 describe('guarded chart dispatch', () => {
+  it('selects a licensed independent import with no rank while a category is restricted', async () => {
+    const f = await fixture()
+    const input = { metadata: { platform: 'ios', storefront: 'us', app_id: '94', app_name: 'Fixture', source_url: home },
+      rights_evidence: home + '/license' }
+    await enqueueSources(f.db, [input], f.options().runOptions)
+    const jobs = chartJobs(f.db, [{ ...us, category: '6002' }], f.settings)
+    expect(queueStatus(f.db, jobs, new Map())).toMatchObject({
+      chart_restrictions: { robots_disallowed: 1 }, pending_independent_regions: 1,
+      resume_position: { storefront: 'us', app_id: '94', chart_id: null, rank: null, snapshot_id: null }
+    })
+    expect(f.db.regions.size).toBe(0)
+    expect(f.adapter.capture).not.toHaveBeenCalled()
+  })
   it.each([snapshot(65), {}])(
     'reports a pause before chart capture, region claim or model call %#',
     async (input) => {
@@ -409,7 +425,7 @@ describe('guarded chart dispatch', () => {
     await f.add(category, [ids[0]])
     const r = await runCollection({
       ...f.options(),
-      queue: [us, cn, category],
+      queue: [us, { ...cn, category: '6002' }, category],
       guard: meter().guard,
       agent: worker()
     })
@@ -418,7 +434,7 @@ describe('guarded chart dispatch', () => {
       processed_apps: 11,
       remaining_charts: 1,
       charts_without_rankings: 1,
-      stop_reason: 'chart_source_permission_unverified'
+      stop_reason: 'robots_disallowed'
     })
     expect(f.adapter.capture).not.toHaveBeenCalled()
     expect(f.db.tasks.get(chartKey(category))?.status).toBe('completed')
@@ -439,6 +455,7 @@ describe('guarded chart dispatch', () => {
     await f.db.saveTask({ ...chartTask(us, f.db), status: 'completed', snapshot_id: pilot.id })
     const waiting = await runCollection({
       ...f.options(),
+      settings: { ...f.options().settings, source_policies: [] },
       queue: [us],
       guard: meter().guard,
       agent: worker()
@@ -531,6 +548,10 @@ require('node:readline').createInterface({input:process.stdin}).on('line', async
     const env = { ...process.env, PATH: dir + ':' + process.env.PATH, TMPDIR: dir }
     const cli = resolve('src/cli/agent.ts')
     await mkdir(join(dir, 'one'))
+    const one = await new Dataset(join(dir, 'one/data')).open()
+    await one.saveSnapshot(freezeSnapshot({ ...us, limit: 100, captured_at: new Date().toISOString(),
+      source: 'fixture', source_url: home, rights_evidence: home, device_evidence: home,
+      entries: [{ rank: 1, app_id: '91' }] }))
     const first = execute(process.execPath, [cli, '--resume', '--data', join(dir, 'one', 'data')], {
       env
     }).catch((e) => e)
@@ -556,7 +577,7 @@ const runs = async (db: Dataset) =>
     .map((s) => JSON.parse(s))
 
 describe('durable collection progress', () => {
-  it('settles a fully committed chart before the first quota read after a crash', async () => {
+  it('settles a fully committed chart after a crash without opening an idle account connection', async () => {
     const f = await fixture()
     await f.add(us, ['72', '72'])
     await runCollection({ ...f.options(), queue: [us], guard: meter().guard, agent: worker() })
@@ -574,7 +595,9 @@ describe('durable collection progress', () => {
       return snapshot(70)
     })
     const r = await runCollection({ ...f.options(disk), queue: [us], guard: b.guard, agent })
-    expect(r).toMatchObject({ remaining_charts: 0, claimed_regions: 0, stop_reason: 'budget_threshold' })
+    expect(r).toMatchObject({ remaining_charts: 0, claimed_regions: 0, stop_reason: 'completed' })
+    expect(disk.tasks.get(chartKey(us))).toMatchObject({ processed: ['72'], status: 'completed' })
+    expect(b.source.read).not.toHaveBeenCalled()
     expect(await checkpoint(disk)).toMatchObject({
       counts: { completed_charts: 1, processed_positions: 2 },
       next_position: null
@@ -848,7 +871,7 @@ describe('durable collection progress', () => {
       expect(shared).not.toContain('999888')
       expect(shared).not.toContain('Fixture')
       expect(shared).not.toContain(buffer.run_id)
-      expect(shared).not.toContain(buffer.start_budget.at)
+      expect(shared).not.toContain(buffer.start_budget!.at)
       expect(shared).not.toMatch(
         /usedPercent|remainingPercent|remaining_percent|resetsAt|windowDurationMins|"(?:start|end|stopping|publication)_budget"|agent_calls|起止额度/
       )

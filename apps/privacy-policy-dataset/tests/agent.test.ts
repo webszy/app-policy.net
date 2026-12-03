@@ -252,6 +252,7 @@ describe('budget boundary at extraction and verification', () => {
     )
     const result = await runCollection({
       queue: [chart],
+      chartOnly: true,
       categories: { '6002': 'Utilities' },
       settings: f.opts.settings,
       db: f.db,
@@ -378,6 +379,7 @@ describe('budget boundary at extraction and verification', () => {
       )
       return runCollection({
         queue: [chart],
+        chartOnly: true,
         settings: f.opts.settings,
         db,
         reports,
@@ -634,8 +636,17 @@ describe('agent operations through durable region tasks', () => {
     expect(app.links.at(-1)?.original_url).toBe(home + 'agreement?lang=en#part')
     await expect(
       tools.call({ tool: 'snapshot', ...id, source_url: app.terms_of_service_url })
-    ).rejects.toThrow('source_permission_unverified')
+    ).rejects.toThrow('website_permission_unverified')
     expect(f.live.requests).not.toContain(app.terms_of_service_url)
+    const scoped = new AgentTools(f.db, {
+      ...f.opts,
+      settings: { ...f.opts.settings, website_permissions: [{ ...site, scope: 'origin' }] }
+    })
+    const child = await scoped.call({ tool: 'snapshot', ...id, source_url: app.terms_of_service_url })
+    expect(child).toMatchObject({ resolved_url: app.terms_of_service_url })
+    const receipt = z.object({ snapshot_id: z.string() }).parse(child)
+    await expect(scoped.call({ tool: 'baseline', ...id, ...receipt, source_url: app.terms_of_service_url }))
+      .rejects.toThrow('document_permission_unverified')
     expect(f.db.docs.size).toBe(0)
   })
   it('allows inspection under a fetch-only grant and rejects an explicit access denial before I/O', async () => {

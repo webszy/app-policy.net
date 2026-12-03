@@ -1,6 +1,8 @@
 import { load } from 'cheerio'
 import { fromMarkdown } from 'mdast-util-from-markdown'
-import { canonical, Issue } from '../model.ts'
+import { canonical, Issue, type Permission, type SourceAccess } from '../model.ts'
+import { readDiscoveryPage } from '../fetcher/legal.ts'
+import { coversSite } from '../sources/policy.ts'
 import { decode } from '../extract.ts'
 import type { Network, Page } from '../network.ts'
 import {
@@ -11,6 +13,7 @@ import {
   type Discovery,
   type DocType,
   type LinkField,
+  type Metadata,
   type Settings
 } from '../validators/legal.ts'
 import { typesIn } from '../extractor/legal.ts'
@@ -64,12 +67,11 @@ export function addLink(
     app.links.push(link)
   if (field !== 'legal_url' && (!app[field] || canonical(app[field]) === normalized)) app[field] = normalized
 }
-export function metadataLinks(app: AppRecord, method: 'lookup' | 'import') {
-  if (!app.source_url) return
-  for (const field of urlFields)
-    if (app[field] && !app.links.some((l) => l.field === field && canonical(l.original_url) === app[field]))
-      addLink(app, field, app[field], app.source_url, method)
-  for (const line of (app.description ?? '').split(/\r?\n/)) {
+export function metadataLinks(app: AppRecord, method: 'lookup' | 'import', source: Metadata = app, description = source.description) {
+  if (!source.source_url) return
+  for (const field of [...urlFields, 'seller_website_url'] as const)
+    if (source[field]) addLink(app, field, source[field], source.source_url, method)
+  for (const line of (description ?? '').split(/\r?\n/)) {
     for (const m of line.matchAll(/https?:\/\/[^\s<>\])，。；]+/g)) {
       const raw = m[0].replace(/[.,;]+$/, '')
       try {
@@ -82,21 +84,15 @@ export function metadataLinks(app: AppRecord, method: 'lookup' | 'import') {
               .at(-1) ?? '',
             candidate
           ) ?? classify(decodeURI(new URL(candidate).pathname).replace(/[-_/]/g, ' '), candidate)
-        if (field) addLink(app, field, raw, app.source_url, 'description')
+        if (field) addLink(app, field, raw, source.source_url, 'description')
       } catch (e) {
         if (!(e instanceof Issue || e instanceof URIError)) throw e
       }
     }
   }
 }
-export function discoverLinks(
-  app: AppRecord,
-  page: Page,
-  method: Discovery['discovery_method'],
-  trustedExternal: Set<string>
-) {
-  const raw = decode(page),
-    base = page.url
+export function pageAnchors(page: Page) {
+  const raw = decode(page)
   const anchors: { label: string; href: string; footer?: boolean }[] = []
   if (/html/i.test(page.headers['content-type'] ?? '') || /^\s*(?:<!doctype html|<html)/i.test(raw)) {
     const $ = load(raw)
@@ -121,7 +117,16 @@ export function discoverLinks(
     }
     visit(fromMarkdown(raw))
   }
-  for (const a of anchors) {
+  return anchors
+}
+export function discoverLinks(
+  app: AppRecord,
+  page: Page,
+  method: Discovery['discovery_method'],
+  trustedExternal: Set<string>
+) {
+  const base = page.url
+  for (const a of pageAnchors(page)) {
     try {
       const original = new URL(a.href, base).href,
         target = canonical(original),
@@ -131,8 +136,12 @@ export function discoverLinks(
         new URL(target).origin !== new URL(base).origin &&
         target !== standardEula &&
         !trustedExternal.has(target)
-      )
+      ) {
+        // An observed external legal link is a candidate until its publisher and coverage are reviewed.
+        if (isDocument(field) || field === 'legal_url')
+          addLink(app, 'legal_url', original, base, a.footer ? 'footer' : method)
         continue
+      }
       addLink(app, field, original, base, a.footer ? 'footer' : method)
     } catch (e) {
       if (!(e instanceof Issue || e instanceof TypeError)) throw e
@@ -143,6 +152,8 @@ export type ExploreOptions = {
   maxDepth: number
   maxPages: number
   sites: Settings['website_permissions']
+  grants?: Permission[]
+  restricted?: SourceAccess[]
   network: Network
   trusted: Set<string>
 }
@@ -154,7 +165,7 @@ export async function explore(
   const depths = new Map<string, number>()
   const visited = new Set<string>(),
     queue: { field: LinkField; url: string; depth: number }[] = []
-  const order: LinkField[] = ['app_website_url', 'developer_website_url', 'legal_url', 'support_url']
+  const order: LinkField[] = ['app_website_url', 'developer_website_url', 'seller_website_url', 'legal_url', 'support_url']
   function enqueue(depth: number) {
     for (const field of order)
       for (const link of app.links.filter((l) => l.field === field)) {
@@ -166,7 +177,7 @@ export async function explore(
   // A publisher-owned, approved metadata file may itself link directly to the legal text.
   if (
     app.source_url &&
-    o.sites.some((grant) => grant.url === app.source_url) &&
+    o.sites.some((grant) => grant.allow_discovery && coversSite(grant, app.source_url!)) &&
     !queue.some((item) => item.url === app.source_url)
   )
     queue.push({ field: 'source_url', url: app.source_url, depth: 0 })
@@ -175,9 +186,7 @@ export async function explore(
     if (item.depth > o.maxDepth) continue
     visited.add(item.url)
     try {
-      const grant = o.sites.find((g) => g.url === item.url)
-      if (!grant) throw new Issue('website_permission_unverified')
-      const page = await o.network.read(item.url, (u) => u === grant.url || grant.redirects.includes(u))
+      const page = await readDiscoveryPage(item.url, o)
       const before = app.links.length
       discoverLinks(
         app,

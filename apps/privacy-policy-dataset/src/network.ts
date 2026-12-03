@@ -143,7 +143,9 @@ export class Network {
     for (let attempt = 0; attempt < 3; attempt++) {
       const start = Math.max(Date.now(), this.next.get(host) ?? 0, this.pauses.get(host) ?? 0)
       if (start - Date.now() > 60_000) throw new Issue('server_backoff', 'failed')
-      this.next.set(host, start + Math.max(interval, this.delay))
+      // Lookup and Search share Apple's host quota, including robots, concurrent reads and retries.
+      const pace = host === 'itunes.apple.com' && this.delay > 0 ? Math.max(3200, this.delay) : this.delay
+      this.next.set(host, start + Math.max(interval, pace))
       await this.saveDeadlines()
       if (start > Date.now()) await sleep(start - Date.now())
       if ((this.pauses.get(host) ?? 0) > Date.now()) throw new Issue('server_backoff', 'failed')
@@ -196,7 +198,13 @@ export class Network {
     for (let hop = 0; hop <= 5; hop++) {
       if (this.allowFetch?.(url.href) === false) throw new Issue('source_permission_denied')
       if (!allowed(url.href)) throw new Issue('access_not_reviewed')
-      if (!this.rules.has(url.origin)) this.rules.set(url.origin, this.robots(url.origin))
+      if (!this.rules.has(url.origin)) {
+        const origin = url.origin
+        this.rules.set(origin, this.robots(origin).catch(error => {
+          this.rules.delete(origin)
+          throw error
+        }))
+      }
       const robot = await this.rules.get(url.origin)!
       if (robot.isAllowed(url.href, agent) === false) throw new Issue('robots_disallowed')
       const r = await this.request(url, maxSize, (robot.getCrawlDelay(agent) ?? 0) * 1000)

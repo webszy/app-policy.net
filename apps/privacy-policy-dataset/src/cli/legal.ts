@@ -8,9 +8,12 @@ import { Network, safeTransport } from '../network.ts'
 import { exclusive, report } from '../store.ts'
 import { Dataset } from '../storage/legal.ts'
 import { AppleCharts, configuration } from '../sources/apple/charts.ts'
-import { readImport } from '../sources/import.ts'
+import { readImport, readImportRows } from '../sources/import.ts'
+import { enqueueSources, independentInput } from '../sources/independent.ts'
+import { chartQueue } from '../agent/budget-queue.ts'
+import { chartSource, fetchDenied } from '../sources/policy.ts'
 import { importApp, processRegion, type RunOptions } from '../discovery/process.ts'
-import { chartKey, chartType, storefront, type Chart } from '../validators/legal.ts'
+import { chartKey, chartType, snapshotDevice, storefront, type Chart } from '../validators/legal.ts'
 import { compareLegal } from '../reporting/compare.ts'
 import { statistics, writeReports } from '../reporting/summary.ts'
 import { pool, runChart } from './queue.ts'
@@ -30,6 +33,8 @@ async function main() {
     allowPositionals: true,
     options: {
       storefront: { type: 'string' },
+      keyword: { type: 'string' },
+      by: { type: 'string' },
       chart: { type: 'string' },
       category: { type: 'string' },
       limit: { type: 'string' },
@@ -43,6 +48,10 @@ async function main() {
       next: { type: 'boolean' },
       agent: { type: 'boolean' },
       input: { type: 'string' },
+      'app-id': { type: 'string' },
+      'app-store-url': { type: 'string' },
+      'developer-website-url': { type: 'string' },
+      'rights-evidence': { type: 'string' },
       kind: { type: 'string' },
       config: { type: 'string' },
       data: { type: 'string' },
@@ -56,7 +65,7 @@ async function main() {
     }
   })
   const command = z
-    .enum(['charts', 'run', 'resume', 'retry', 'refresh', 'stats', 'validate', 'import', 'fetch', 'sample'])
+    .enum(['charts', 'search', 'run', 'resume', 'retry', 'refresh', 'stats', 'validate', 'import', 'fetch', 'sample'])
     .parse(positionals[0])
   if (positionals.length !== 1) throw new Issue('unexpected_argument')
   const dir = v.config ? caller(v.config) : join(pkg, 'config'),
@@ -78,40 +87,61 @@ async function main() {
     (command === 'run' && !v.next && !v.all && !country && !chart && !v.category && !v.resume)
   )
     throw new Issue('specify_next_all_or_chart_filter')
-  const limit = integer(v.limit, options.limit, 1, 100),
+  const limit = integer(v.limit, command === 'search' ? 10 : options.limit, 1, command === 'search' ? 200 : 100),
     concurrency = integer(v.concurrency, options.concurrency, 1, 12),
     dry = !!v['dry-run']
-  const access = reviewedSources(JSON.parse(await readFile(rightsPath, 'utf8')))
+  const selected = queue.filter(c => (!country || c.storefront === country) &&
+    (!chart || c.chart === chart) && (!v.category || c.category === v.category))
+  if (command === 'charts') {
+    const db = await new Dataset(root).open(false)
+    const rows = chartQueue(db, selected, options, null, limit, 'any').map(j => ({
+      ...j.chart,
+      requested_device: j.chart.device,
+      source_device_scope: j.snapshot ? snapshotDevice(j.snapshot) : 'unspecified',
+      source: j.snapshot?.source ?? chartSource(j.chart) ?? 'licensed-import',
+      source_status: j.source_status,
+      status: j.status,
+      reason: j.restriction,
+      recorded_status: j.task?.status ?? null,
+      recorded_reason: j.task?.reason ?? null,
+      snapshot_id: j.snapshot?.id ?? j.pin ?? null
+    }))
+    console.log(JSON.stringify(rows, null, 2))
+    return
+  }
+  const access = command === 'search' && !v.rights
+    ? { grants: [], restricted: [] }
+    : reviewedSources(JSON.parse(await readFile(rightsPath, 'utf8')))
   const network = new Network(
     safeTransport(z.enum(['system', 'public-doh']).parse(v.dns ?? 'system') === 'public-doh'),
-    options.source_approvals.some((a) => a.source === 'apple-lookup') ? 3200 : 1100,
-    { allowFetch: url => !access.restricted.some(r => r.url === url && !r.allow_fetch) }
+    1100,
+    { allowFetch: url => !fetchDenied(url, access.restricted) }
   )
+  const adapter = new AppleCharts(network, options)
+  if (command === 'search') {
+    if (!v.keyword) throw new Issue('keyword_required')
+    const by = z.enum(['app', 'developer']).parse(v.by ?? 'app')
+    const result = dry ? [] : await adapter.search(v.keyword, country ?? 'us', limit, by)
+    const leads = result.map(({ metadata, ...provenance }) => ({
+      ...provenance, app_id: metadata.app_id, app_name: metadata.app_name, developer_name: metadata.developer_name,
+      app_store_url: metadata.app_store_url, seller_website_url: metadata.seller_website_url
+    }))
+    console.log(JSON.stringify({ dry_run: dry, results: leads }, null, 2))
+    return
+  }
   const opts: RunOptions = {
-    adapter: new AppleCharts(network, options.source_approvals),
+    adapter,
     network,
     ...access,
     browser: !!v.browser,
     sites: options.website_permissions,
-    metadataRights: options.source_approvals.find((s) => s.source === 'apple-lookup')?.evidence,
+    sourcePolicy: options,
     maxDepth: integer(v['max-depth'], options.max_depth, 0, 10),
     maxPages: integer(v['max-pages'], options.max_pages, 0, 100),
     checks: new Map()
   }
-  const selected = queue.filter(
-    (c) =>
-      (!country || c.storefront === country) &&
-      (!chart || c.chart === chart) &&
-      (!v.category || c.category === v.category)
-  )
   const work = async () => {
-    const db = await new Dataset(root).open(!dry && command !== 'charts')
-    if (command === 'charts')
-      return selected.map((c) => ({
-        ...c,
-        status: db.tasks.get(chartKey(c))?.status ?? 'pending',
-        snapshot_id: db.tasks.get(chartKey(c))?.snapshot_id ?? null
-      }))
+    const db = await new Dataset(root).open(!dry)
     if (command === 'validate') {
       if (v.repair && !dry) await db.reindex()
       const valid = await db.validate()
@@ -127,6 +157,23 @@ async function main() {
     }
     if (command === 'stats') return dry ? statistics(db) : writeReports(reports, db)
     if (command === 'import' || command === 'sample') {
+      if (command === 'import' && v.kind !== 'chart') {
+        z.enum(['apps', 'sources']).parse(v.kind ?? 'apps')
+        const direct = { app_id: v['app-id'], app_store_url: v['app-store-url'],
+          developer_website_url: v['developer-website-url'], storefront: country, rights_evidence: v['rights-evidence'] }
+        const hasLocator = !!(direct.app_id || direct.app_store_url || direct.developer_website_url)
+        if (hasLocator === !!v.input) throw new Issue('specify_one_source_or_file')
+        let rows = (v.input ? await readImportRows(caller(v.input)) : [direct]).map(independentInput)
+        if (country) rows = rows.filter(r => {
+          const region = 'metadata' in r ? r.metadata.storefront : r.storefront
+          return !region || region === country
+        }).map(r => 'metadata' in r ? r : { ...r, storefront: country })
+        if (v.limit) rows = rows.slice(0, limit)
+        if (dry) return { imported_app_regions: rows.filter(r => 'metadata' in r).length,
+          source_requests: rows.filter(r => !('metadata' in r)).length, chart_snapshots: 0, dry_run: true }
+        const result = await enqueueSources(db, rows, opts, !!v.force)
+        return { ...await writeReports(reports, db), ...result }
+      }
       const path = v.input
         ? caller(v.input)
         : command === 'sample'
@@ -164,12 +211,13 @@ async function main() {
         (s) => s.storefront === region && inScope(s) && s.entries.some((e) => e.app_id === id)
       )
     const mode = command === 'retry' ? 'retry' : command === 'resume' || v.resume ? 'resume' : 'run'
-    const jobs = selected.filter((c) => {
-      const state = db.tasks.get(chartKey(c))?.status ?? 'pending'
-      if (mode === 'resume') return state === 'running'
-      if (mode === 'retry') return ['partial', 'failed', 'blocked'].includes(state)
-      return v.force || state === 'pending' || state === 'running'
-    })
+    // Manual runs also accept smaller licensed imports. The formal budget queue requires Top 100 coverage.
+    const jobs = chartQueue(db, selected, options, null, 1, !!v.agent).filter(j => {
+      if (j.restriction) return false
+      if (mode === 'resume') return ['running', 'pending_snapshot', 'blocked'].includes(j.task?.status ?? '')
+      if (mode === 'retry') return ['partial', 'failed', 'blocked', 'unavailable'].includes(j.task?.status ?? '')
+      return v.force || ['pending_snapshot', 'ready', 'running'].includes(j.status)
+    }).map(j => j.chart)
     const active = activeAgentChart(db)
     if (active && !v.agent && ['run', 'resume', 'fetch', 'refresh', 'retry'].includes(command))
       throw new Issue('resume_agent_chart_first')
@@ -229,7 +277,7 @@ async function main() {
     await writeReports(reports, db)
     return result
   }
-  const result = dry || command === 'charts' ? await work() : await exclusive(root, work)
+  const result = dry ? await work() : await exclusive(root, work)
   console.log(JSON.stringify(result, null, 2))
 }
 main().catch((e) => {

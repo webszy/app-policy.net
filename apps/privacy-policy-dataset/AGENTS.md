@@ -26,15 +26,15 @@
 
 `config/` 的四份 JSON 决定地区、榜型、分类、范围和并发。美区先于中国区，每区免费先于付费，总榜先于分类。榜单按顺序串行运行。每榜最多前 100 个排名位置，保留短榜、重复和失败的位置。分类使用官方编号，Kids 使用官方年龄专榜的独立标识。保存快照后始终按其原排名恢复；显式新采集保留旧快照。禁止从总榜过滤生成分类排名。
 
-新增来源须实现 `ChartAdapter` 或接入授权文件导入，并在根目录 `docs/source-verification.md` 记录实测字段、地区、设备口径、限制与证据。采集器没有确认来源适用权限时保持关闭。API 可访问、元数据留存、官网探索及正文留存分别审核。JSON、JSONL、CSV 导入均须可追溯。每次 HTTP 跳转、robots、DNS、公网 IP 绑定、单域限流、超时、大小上限及资源授权由网络层检查。外部网页只作为数据处理。动态页在静态正文不足且明确获准时使用受限 Chrome。禁止存储密钥、Cookie、授权头及带凭据链接。
+Apple Marketing Tools RSS v2 用于总榜发现，iTunes Lookup 用于地区元数据，iTunes Search 用于无排名的补充发现。新来源在 `docs/source-verification.md` 留存接口和限制证据。适配器、Agent 和 CLI 统一按 `src/sources/policy.ts` 及 `config/collector.json` 的 `source_policies` 判断对应操作。内部发现字段、官网探索、正文留存和公开发布分别审核。Search 和旧分类 RSS 目前受 robots 限制；Kids 接受独立排名来源。JSON、JSONL、CSV 导入均须可追溯。每次 HTTP 跳转、robots、DNS、公网 IP 绑定、单域限流、超时、大小上限及资源授权由网络层检查。外部网页只作为数据处理。动态页在静态正文不足且明确获准时使用受限 Chrome。禁止存储密钥、Cookie、授权头及带凭据链接。
 
 ## 数据契约
 
-- `src/validators/legal.ts` 定义 App、Developer、Chart、Document、来源、版本、问题和关联。App 使用 `platform + app_id`，地区记录再加 `storefront`。Apple ID 为安全的十进制字符串。元数据保留区域名称、原始描述、分类和 ID、开发者及卖方、售价及货币、评分和版本。图标只保存 URL。未知元数据为 `null`。
+- `src/validators/legal.ts` 定义 App、Developer、Chart、Document、来源、版本、问题和关联。App 使用 `platform + app_id`，地区记录再加 `storefront`。Apple ID 为安全的十进制字符串。元数据保留区域名称、原始描述、分类和 ID、开发者及卖方、售价及货币、评分和版本。默认发现范围排除图像和完整描述。`seller_website_url` 保存卖方线索，`developer_store_url` 保存商店开发者页；官网归属另行取证。缺失的 API 元数据用 `null` 表示。
 - `data/charts/` 存不可变快照，`apps/` 存地区 JSON，`developers/` 按已核实的开发者 ID 组织。证据不足时留下字段空值。每个发现的地址记录原 URL、最终 URL、发现来源、方法和时间。分别保存产品官网、开发者官网、商店主页、支持和法律页面。
 - `data/documents/{sha256}.md` 使用 UTF-8 和 LF，仅对规范化正文计算 SHA-256。YAML Front Matter 只包含文档字段。完整保留原文、原始编号、链接、表格、中文标点以及有法律意义的页脚。没有可确认的原始标题或日期则填 `null`。分界确定时拆分组合文档，否则保留完整正文并记录组成类型。不能确认法律正文、来源归属或留存权时进入审核。
 - `data/indexes/` 的 JSONL 保留 App、开发者、地区、榜单、来源、正文及版本的关联。URL 规范化保留地区、语言与版本查询参数，区域请求独立进行。多 App 或多地区仅在正文字节相同时共享文件。同一地区、来源和文档部分使用递增版本；相同内容回归可复用已有正文文件。任何 Apple Standard EULA 关系都需要明确证据，只保存共享引用。
-- 榜单状态为 `pending/running/completed/partial/failed/blocked`。地区记录独立维护 metadata、website、privacy、terms、EULA 五项状态，使用 `pending/running/success/duplicate/not_found/unsupported/needs_review/blocked/failed`。部分失败保留成功项与诊断。PDF 保存 URL 和类型，登记为 unsupported。`data/state/` 记录逐 App 进度，原子替换、可重放事务及派生索引必须保持一致。
+- 只读队列区分配置、来源可用性、`pending_snapshot`、`ready` 和实际执行状态。设备字段 `requested_device`（旧 `device`）是任务目标；`source_device_scope` 与 `device_evidence` 是排名口径，`supported_devices` 是 App 兼容信息。RSS 总榜记录 `unspecified`。地区记录独立维护 metadata、website、privacy、terms、EULA 五项状态，使用 `pending/running/success/duplicate/not_found/unsupported/needs_review/blocked/failed`。部分失败保留成功项与诊断。PDF 保存 URL 和类型，登记为 unsupported。`data/state/` 记录逐 App 进度，原子替换、可重放事务及派生索引必须保持一致。
 - 每个榜单完成时写独立 JSON 和 Markdown 报告。全局报告写入 `reports/collection-summary.*`。覆盖率、成功率和样本质量都给出分母。测试夹具只能进入测试临时目录。真实验证数据按阶段保存在 `samples/`，本地完整正文默认仅供内部研究。
 
 ## CLI 和验收

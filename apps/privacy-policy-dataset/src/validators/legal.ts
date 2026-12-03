@@ -22,7 +22,7 @@ export const status = z.enum([
   'blocked',
   'failed'
 ])
-export const chartStatus = z.enum(['pending', 'running', 'completed', 'partial', 'failed', 'blocked'])
+export const chartStatus = z.enum(['pending', 'pending_snapshot', 'running', 'completed', 'partial', 'failed', 'blocked', 'unavailable'])
 export const primaryTypes = [
   'privacy_policy',
   'terms_of_service',
@@ -56,7 +56,7 @@ export const urlFields = [
   'eula_url',
   'privacy_choices_url'
 ] as const
-export const linkField = z.enum([...urlFields, 'legal_url', 'source_url'])
+export const linkField = z.enum([...urlFields, 'seller_website_url', 'legal_url', 'source_url'])
 export type LinkField = z.infer<typeof linkField>
 const originalUrl = z.string().transform((value) => {
   canonical(value)
@@ -100,7 +100,11 @@ export const metadataSchema = z
     content_rating: optional(text),
     source_url: optional(url),
     collected_at: optional(timestamp),
-    metadata_status: status.default('pending')
+    metadata_status: status.default('pending'),
+    // Keep absent keys absent when hashing snapshots written by earlier versions.
+    seller_website_url: originalUrl.nullish(),
+    supported_devices: z.array(text).nullish(),
+    source_type: z.enum(['apple-rss', 'apple-legacy-rss', 'apple-lookup', 'apple-search']).optional()
   })
   .refine((row) => {
     if (!row.app_store_url) return true
@@ -188,7 +192,16 @@ export const problem = z.strictObject({
   at: timestamp
 })
 export type Problem = z.infer<typeof problem>
+export const metadataUse = z.strictObject({
+  source_url: url,
+  evidence: url,
+  status: z.enum(['allowed', 'conditional']),
+  scope: z.enum(['reviewed_metadata', 'discovery_fields'])
+})
 export const recordSchema = metadataSchema.safeExtend({
+  seller_website_url: optional(originalUrl),
+  supported_devices: optional(z.array(text)),
+  collection_source: z.enum(['independent', 'chart']).optional(),
   links: z.array(discovery).default([]),
   website_status: status.default('pending'),
   privacy_policy_status: status.default('pending'),
@@ -206,6 +219,7 @@ export const recordSchema = metadataSchema.safeExtend({
   created_at: timestamp,
   metadata_evidence: z.array(url).default([]),
   metadata_rights: z.array(url).default([]),
+  metadata_uses: z.array(metadataUse).optional(),
   document_language: optional(text)
 })
 export type AppRecord = z.infer<typeof recordSchema>
@@ -234,7 +248,12 @@ export const developerSchema = z.strictObject({
     })
   )
 })
-export const chart = z.strictObject({ storefront, chart: chartType, category, device: z.literal('iphone') })
+export const deviceScope = z.enum(['iphone', 'ipad', 'universal', 'unspecified'])
+export const chart = z.strictObject({
+  storefront, chart: chartType, category,
+  device: z.literal('iphone'), // Historical spelling of the requested device, including in hashed snapshots.
+  requested_device: z.literal('iphone').optional()
+})
 export type Chart = z.infer<typeof chart>
 export const chartKey = (c: Chart) => `${c.storefront}.${c.chart}.${c.category}`
 export const entry = z.strictObject({
@@ -248,12 +267,16 @@ export const snapshot = chart
     captured_at: timestamp,
     source_url: url,
     rights_evidence: url,
-    device_evidence: url,
+    device_evidence: url.nullable(),
+    source_device_scope: deviceScope.optional(),
+    metadata_retention_status: z.enum(['allowed', 'conditional']).optional(),
     source: text,
     limit: z.int().min(1).max(100),
     entries: z.array(entry).max(100)
   })
   .superRefine((s, ctx) => {
+    if ((s.source_device_scope ?? s.device) !== 'unspecified' && !s.device_evidence)
+      ctx.addIssue({ code: 'custom', message: 'device scope needs source evidence' })
     if (
       s.entries.some(
         (e, i) =>
@@ -265,8 +288,10 @@ export const snapshot = chart
       ctx.addIssue({ code: 'custom', message: 'snapshot ranks or region mismatch' })
   })
 export type Snapshot = z.infer<typeof snapshot>
+export const snapshotDevice = (s: Snapshot) => s.source_device_scope ?? s.device
 export const taskState = chart.extend({
   workflow: z.literal('agent').optional(),
+  source_review: digest.optional(),
   status: chartStatus,
   snapshot_id: digest.nullable(),
   started_at: timestamp.nullable(),
@@ -283,20 +308,40 @@ export const taskState = chart.extend({
   })
 })
 export type Task = z.infer<typeof taskState>
+export const appleSource = z.enum(['apple-rss', 'apple-legacy-rss', 'apple-lookup', 'apple-search'])
 export const approval = z.strictObject({
-  source: z.enum(['apple-rss', 'apple-legacy-rss', 'apple-lookup']),
+  source: appleSource,
   evidence: url,
   reviewed_at: z.iso.date(),
   allow_internal_metadata: z.literal(true),
   device_evidence: optional(url)
 })
+const policyStatus = z.enum(['allowed', 'conditional', 'unverified', 'restricted', 'unavailable', 'needs_review'])
+export const sourcePolicy = z.strictObject({
+  source_id: appleSource,
+  source_type: z.enum(['ranked_feed', 'metadata_lookup', 'keyword_search']),
+  official: z.boolean(),
+  access_status: policyStatus,
+  discovery_status: policyStatus,
+  metadata_retention_status: policyStatus,
+  metadata_scope: z.enum(['discovery_fields', 'reviewed_metadata']).optional(),
+  website_discovery_status: policyStatus,
+  document_retention_status: policyStatus,
+  publication_status: policyStatus,
+  evidence_urls: z.array(url).min(1),
+  applicable_restrictions: z.array(text).min(1),
+  reviewed_at: z.iso.date(),
+  reason: z.string().regex(/^[a-z0-9_]+$/)
+})
 export const sitePermission = z.strictObject({
   url,
+  scope: z.enum(['url', 'origin', 'path_prefix']).optional(),
   redirects: z.array(url).default([]),
   evidence: url,
   reviewed_at: z.iso.date(),
   access_terms: url.optional(),
-  allow_discovery: z.literal(true)
+  metadata_rights_evidence: url.optional(),
+  allow_discovery: z.boolean()
 })
 export const settings = z.strictObject({
   device: z.literal('iphone'),
@@ -307,6 +352,8 @@ export const settings = z.strictObject({
   max_pages: z.int().min(0).max(100),
   budget: budgetConfig.prefault({}),
   source_approvals: z.array(approval),
+  source_policies: z.array(sourcePolicy).refine(rows => new Set(rows.map(r => r.source_id)).size === rows.length,
+    'duplicate source policy').optional(),
   website_permissions: z.array(sitePermission)
 })
 export type Settings = z.infer<typeof settings>

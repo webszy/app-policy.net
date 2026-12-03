@@ -5,9 +5,12 @@ const cell = (s: string) =>
 const reasons: Record<string, string> = {
   chart_source_permission_unverified: '榜单来源许可待核实',
   kids_chart_requires_licensed_import: '待导入获准的 Kids 排名',
+  robots_disallowed: '来源 robots.txt 限制自动访问',
   budget_threshold: '额度达到停止派发线',
   budget_unknown: '账户额度未知',
   completed: '队列已完成',
+  no_authorized_app_sources: '现有来源没有可派发的 App 地区任务',
+  app_limit_reached: '已达到本轮独立 App 上限',
   interrupted: '运行中断',
   next_region_finished: '单地区任务已结束'
 }
@@ -15,6 +18,9 @@ const status: Record<string, string> = {
   running: '正在处理',
   completed: '已完成',
   pending: '待处理',
+  pending_snapshot: '等待冻结排名',
+  ready: '已有排名',
+  unavailable: '来源不可用',
   partial: '已处理，有待跟进项',
   blocked: '受限',
   failed: '失败',
@@ -25,6 +31,7 @@ export function renderProgress(cp: Checkpoint, publicView = false) {
     r = cp.latest_run
   function app(p: Checkpoint['next_position']) {
     if (!p) return '无'
+    if (!p.chart) return `${p.storefront.toUpperCase()} 独立任务，${publicView ? 'App 身份见本地检查点' : `${cell(p.app_name ?? '名称未知')}（${p.app_id}）`}`
     if (!p.app_id) return `${p.chart}，等待冻结排名`
     const identity = publicView ? 'App 身份见本地检查点' : `${cell(p.app_name ?? '名称未知')}（${p.app_id}）`
     return `${p.chart} 第 ${p.rank} 名，${identity}`
@@ -32,7 +39,7 @@ export function renderProgress(cp: Checkpoint, publicView = false) {
   const text = [
     '# 法律协议采集进度',
     '',
-    `截至 ${cp.updated_at}（UTC），${status[cp.status]}。范围为 Apple App Store 的 iPhone 榜单，每榜最多 100 个原始排名位置。`,
+    `截至 ${cp.updated_at}（UTC），${status[cp.status]}。目标设备为 iPhone。美中两区各榜按来源声明的设备范围保留最多 100 个原始位置。`,
     '',
     '| 全局指标 | 数量 |',
     '| --- | ---: |',
@@ -74,12 +81,12 @@ export function renderProgress(cp: Checkpoint, publicView = false) {
       '',
       `已结算 ${charts.filter((x) => ['completed', 'partial'].includes(x.status)).length} / ${charts.length} 个榜单，已处理 ${charts.reduce((n, x) => n + x.positions, 0)} 个排名位置。`,
       '',
-      '| 榜型 | 分类 | 分类 ID | 已处理 / 快照排名数 | 状态 | 原因 |',
-      '| --- | --- | --- | ---: | --- | --- |'
+      '| 榜型 | 分类 | 分类 ID | 来源设备范围 | 已处理 / 快照排名数 | 状态 | 原因 |',
+      '| --- | --- | --- | --- | ---: | --- | --- |'
     )
     for (const x of charts)
       text.push(
-        `| ${x.chart} | ${cell(x.category)} | ${x.category_id} | ${x.positions} / ${x.ranked ?? '未知'} | ${status[x.status]} | ${x.reason ? (reasons[x.reason] ?? cell(x.reason)) : '—'} |`
+        `| ${x.chart} | ${cell(x.category)} | ${x.category_id} | ${x.source_device_scope ?? 'unspecified'} | ${x.positions} / ${x.ranked ?? '未知'} | ${status[x.status]} | ${x.reason ? (reasons[x.reason] ?? cell(x.reason)) : '—'} |`
       )
     text.push('')
   }

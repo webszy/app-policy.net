@@ -4,15 +4,15 @@ import { z } from 'zod'
 import { Issue } from '../model.ts'
 import { Dataset, problemIndexes } from '../storage/legal.ts'
 import { atomic, optional, report } from '../store.ts'
-import { appleId, chartKey, storefront, type Chart, type Settings } from '../validators/legal.ts'
-import { chartJobs, queueStatus, type Position } from './budget-queue.ts'
+import { appleId, chartKey, snapshotDevice, storefront, type Chart, type Settings } from '../validators/legal.ts'
+import { chartJobs, independentPosition, queueStatus, type Position } from './budget-queue.ts'
 import type { Reading } from './budget.ts'
 import { renderProgress } from './progress-markdown.ts'
 import { reconcileChart } from './chart.ts'
 
 const count = z.int().nonnegative()
 const position = z.object({
-  chart: z.string().regex(/^(us|cn)\.top-(free|paid)\.(all-apps|kids|\d{4})$/),
+  chart: z.string().regex(/^(us|cn)\.top-(free|paid)\.(all-apps|kids|\d{4})$/).nullable(),
   storefront,
   snapshot_id: z
     .string()
@@ -20,7 +20,8 @@ const position = z.object({
     .nullable(),
   rank: z.int().min(1).max(100).nullable(),
   app_id: appleId.nullable()
-})
+}).refine(p => p.chart !== null || (p.snapshot_id === null && p.rank === null))
+  .transform(p => ({ ...p, chart_id: p.chart }))
 const anchor = z.object({ regions: count, markdown: count })
 const batch = z.object({
   anchor,
@@ -40,6 +41,7 @@ const priorState = z.object({
   next_position: position.nullable(),
   unfinished_app: position.nullable(),
   last_completed_app: position.nullable(),
+  frozen_chart_position: position.nullish(),
   batch,
   repairs: z.array(repair)
 })
@@ -72,6 +74,7 @@ export class CollectionProgress {
   private settings: Settings
   private categories: Record<string, string>
   private reports: string
+  private chartOnly: boolean
   private path: string
   private prior: Record<string, unknown> | null = null
   private anchor!: z.infer<typeof batch>
@@ -85,13 +88,15 @@ export class CollectionProgress {
     queue: Chart[],
     settings: Settings,
     categories: Record<string, string>,
-    reports: string
+    reports: string,
+    chartOnly = false
   ) {
     this.db = db
     this.queue = queue
     this.settings = settings
     this.categories = categories
     this.reports = reports
+    this.chartOnly = chartOnly
     this.path = join(db.root, 'state', 'checkpoint.json')
   }
   private watermark() {
@@ -121,7 +126,7 @@ export class CollectionProgress {
         )
           throw new Issue('restore_local_dataset')
         this.prior = data
-        this.resume = saved.next_position
+        this.resume = saved.frozen_chart_position ?? saved.next_position
         this.inFlight = saved.unfinished_app
         this.previousLast = saved.last_completed_app
         this.anchor = saved.batch
@@ -144,7 +149,7 @@ export class CollectionProgress {
     const db = this.db
     try {
       if (db.snapshotError) throw new Issue('invalid_chart_snapshot')
-      if (this.resume?.snapshot_id && !db.tasks.get(this.resume.chart)?.snapshot_id) {
+      if (this.resume?.chart && this.resume.snapshot_id && !db.tasks.get(this.resume.chart)?.snapshot_id) {
         const s = db.snapshots.get(this.resume.snapshot_id)
         if (!s) throw new Issue('missing_frozen_snapshot')
         if (chartKey(s) !== this.resume.chart || s.limit !== 100) throw new Issue('frozen_snapshot_mismatch')
@@ -156,11 +161,17 @@ export class CollectionProgress {
         if (chartKey(t) !== chartKey(s)) throw new Issue('frozen_snapshot_mismatch')
         if (recover && t.workflow === 'agent' && ['running', 'partial', 'completed'].includes(t.status)) {
           const ids = [...new Set(s.entries.map((e) => e.app_id))]
-          const processed = ids.filter((id) => db.regions.get(`ios:${id}:${t.storefront}`)?.finished)
+          const processed = ids.filter((id) => {
+            const key = `ios:${id}:${t.storefront}`
+            return db.regions.get(key)?.finished ?? !!db.apps.get(key)?.finished_at
+          })
           const expected =
             processed.length < ids.length
               ? 'running'
-              : ids.some((id) => db.regions.get(`ios:${id}:${t.storefront}`)?.status !== 'verified')
+              : ids.some((id) => {
+                  const key = `ios:${id}:${t.storefront}`, state = db.regions.get(key)
+                  return state ? state.status !== 'verified' : db.apps.get(key)?.problems.some(p => p.status !== 'not_found')
+                })
                 ? 'partial'
                 : 'completed'
           if (expected !== t.status || !isDeepStrictEqual(t.processed, processed)) {
@@ -198,7 +209,7 @@ export class CollectionProgress {
     const db = this.db
     const jobs = chartJobs(db, this.queue, this.settings, this.resume)
     const pending = new Map(jobs.map((j) => [chartKey(j.chart), j]))
-    const queue = queueStatus(db, jobs, attempted, this.resume, this.inFlight)
+    const queue = queueStatus(db, jobs, attempted, this.resume, this.inFlight, this.chartOnly)
     const name = (p: Position) =>
       db.apps.get(`ios:${p.app_id}:${p.storefront}`)?.app_name ??
       db.snapshots.get(p.snapshot_id ?? '')?.entries.find((e) => e.rank === p.rank && e.app_id === p.app_id)
@@ -215,7 +226,7 @@ export class CollectionProgress {
       for (const e of s?.entries ?? []) {
         if (!processed.has(e.app_id)) continue
         positions++
-        const p = { chart: key, storefront: c.storefront, snapshot_id: s!.id, rank: e.rank, app_id: e.app_id }
+        const p = { chart: key, chart_id: key, storefront: c.storefront, snapshot_id: s!.id, rank: e.rank, app_id: e.app_id }
         const at = db.apps.get(`ios:${e.app_id}:${c.storefront}`)?.finished_at ?? t?.ended_at ?? ''
         const preferred = [this.inFlight, this.previousLast].some(
           (x) => x?.snapshot_id === p.snapshot_id && x.rank === p.rank && x.app_id === p.app_id
@@ -223,33 +234,35 @@ export class CollectionProgress {
         if (!last || at > last.at || (at === last.at && preferred && !last.preferred))
           last = { position: p, at, preferred }
       }
-      const reason = job?.restriction ?? attempted.get(key) ?? t?.reason ?? null
+      const reason = job ? job.restriction ?? attempted.get(key) ?? null : t?.reason ?? null
       return {
         key,
         storefront: c.storefront,
         chart: c.chart,
         category_id: c.category,
+        requested_device: c.device,
+        source_device_scope: s ? snapshotDevice(s) : 'unspecified',
         category: this.categories[c.category] ?? (c.category === 'all-apps' ? '总榜' : c.category),
         snapshot_id: s?.id ?? job?.pin ?? null,
         positions,
         ranked: s?.entries.length ?? null,
-        status:
-          job && reason
-            ? t?.status === 'failed'
-              ? 'failed'
-              : 'blocked'
-            : !job || (s && t?.snapshot_id === s.id)
-              ? t!.status
-              : 'pending',
+        status: job && !job.restriction && attempted.has(key) ? 'unavailable' : job?.status ?? t!.status,
         reason
       }
     })
-    const completed = last as { position: Position } | undefined
+    for (const app of db.apps.values()) {
+      if (!app.finished_at || app.collection_source === 'chart') continue
+      const preferred = [this.inFlight, this.previousLast].some(x => x?.chart === null && x.app_id === app.app_id && x.storefront === app.storefront)
+      if (!last || app.finished_at > last.at || (app.finished_at === last.at && preferred && !last.preferred))
+        last = { position: independentPosition(app), at: app.finished_at, preferred }
+    }
+    const completed = last
     const p = queue.resume_position
     const state = p?.app_id ? db.regions.get(`ios:${p.app_id}:${p.storefront}`) : null
     const claimed =
       p?.app_id &&
       this.inFlight?.app_id === p.app_id &&
+      this.inFlight.storefront === p.storefront &&
       this.inFlight?.rank === p.rank &&
       this.inFlight?.snapshot_id === p.snapshot_id
     const unfinished =
@@ -258,7 +271,7 @@ export class CollectionProgress {
         : null
     const documents = documentTotals(db)
     const problems = problemIndexes(db.apps.values())
-    const current = charts.find((c) => c.key === (p?.chart ?? completed?.position.chart)) ?? null
+    const current = charts.find((c) => c.key === (p ?? completed?.position)?.chart) ?? null
     return {
       current: current && {
         storefront: current.storefront,
@@ -269,6 +282,7 @@ export class CollectionProgress {
       },
       last_completed_app: completed ? { ...completed.position, app_name: name(completed.position) } : null,
       next_position: p && { ...p, app_name: p.app_id ? name(p) : null },
+      frozen_chart_position: queue.frozen_chart_position,
       unfinished_app: unfinished,
       counts: {
         completed_charts: charts.filter((c) => ['partial', 'completed'].includes(c.status)).length,
@@ -317,7 +331,7 @@ export class CollectionProgress {
     run: {
       id: string
       started_at: string
-      start_budget: Reading
+      start_budget: Reading | null
       baseline: { markdown: number }
       attempted: Record<string, string>
     },
@@ -352,7 +366,7 @@ export class CollectionProgress {
       cp.updated_at = String(this.prior.updated_at)
     else await report(this.path, cp)
     this.prior = structuredClone(cp)
-    this.resume = cp.next_position
+    this.resume = cp.frozen_chart_position ?? cp.next_position
     this.inFlight = cp.unfinished_app
     this.previousLast = cp.last_completed_app
     if (markdown) {

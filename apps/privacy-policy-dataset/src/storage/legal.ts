@@ -349,6 +349,7 @@ export class Dataset {
             storefront: s.storefront,
             chart: s.chart,
             category: s.category,
+            ...(s.source_device_scope ? { requested_device: s.device, source_device_scope: s.source_device_scope } : {}),
             rank: e.rank,
             platform: 'ios',
             app_id: e.app_id

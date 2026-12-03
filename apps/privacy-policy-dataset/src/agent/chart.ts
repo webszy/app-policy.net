@@ -1,11 +1,9 @@
 import { prepareChart } from '../cli/queue.ts'
-import { importApp, issueStatus, seed, type RunOptions } from '../discovery/process.ts'
-import { metadataLinks } from '../discovery/links.ts'
+import { rankedMetadata, type RunOptions } from '../discovery/process.ts'
 import { Issue } from '../model.ts'
-import { withStorefront } from '../network.ts'
 import { writeReports } from '../reporting/summary.ts'
 import type { Dataset } from '../storage/legal.ts'
-import { chartKey, metadataSchema, type Chart, type Snapshot } from '../validators/legal.ts'
+import { chartKey, type Chart, type Snapshot } from '../validators/legal.ts'
 
 export function activeAgentChart(db: Dataset) {
   return [...db.tasks.values()].find((t) => t.workflow === 'agent' && t.status === 'running')
@@ -21,6 +19,11 @@ export async function reconcileChart(
   const s = t.snapshot_id && db.snapshots.get(t.snapshot_id)
   if (!s) throw new Issue('resume_chart_preparation')
   const ids = [...new Set(s.entries.map((e) => e.app_id))]
+  if (!ids.length) {
+    await db.saveTask({ ...t, status: 'unavailable', reason: 'chart_empty_feed', ended_at: new Date().toISOString() })
+    await db.reindex()
+    return []
+  }
   const remaining = []
   const processed = []
   let partial = false
@@ -31,8 +34,8 @@ export async function reconcileChart(
       continue
     }
     const state = await db.readAgentTask(app)
-    if (state?.finished) {
-      partial ||= state.status !== 'verified'
+    if (state?.finished || (!state && app.finished_at)) {
+      partial ||= state ? state.status !== 'verified' : app.problems.some(p => p.status !== 'not_found')
       processed.push(app_id)
     } else remaining.push(app)
   }
@@ -76,54 +79,6 @@ export async function stageChart(
   return task
 }
 
-export async function stageRegion(
-  db: Dataset,
-  snapshot: Snapshot,
-  entry: Snapshot['entries'][number],
-  o: RunOptions
-) {
-  const chart = snapshot
-  if (db.apps.get(`ios:${entry.app_id}:${chart.storefront}`)?.metadata_status === 'success') return
-  const row = seed(
-    db,
-    entry.metadata ??
-      metadataSchema.parse({ platform: 'ios', app_id: entry.app_id, storefront: chart.storefront })
-  )
-  if (!row.metadata_rights.includes(snapshot.rights_evidence))
-    row.metadata_rights.push(snapshot.rights_evidence)
-  if (!row.metadata_evidence.includes(snapshot.source_url)) row.metadata_evidence.push(snapshot.source_url)
-  try {
-    const ranked = entry.metadata?.app_name
-    const rights = ranked ? snapshot.rights_evidence : o.metadataRights
-    if (!rights) throw new Issue('metadata_permission_unverified')
-    const meta = ranked
-      ? entry.metadata!
-      : await withStorefront(chart.storefront, () => o.adapter.metadata(entry.app_id, chart.storefront))
-    if (meta.app_id !== entry.app_id || meta.storefront !== chart.storefront)
-      throw new Issue('metadata_identity_mismatch')
-    await importApp(db, {
-      metadata: { ...meta, source_url: meta.source_url ?? snapshot.source_url },
-      metadata_evidence: row.metadata_evidence,
-      rights_evidence: rights,
-      links: []
-    })
-  } catch (e) {
-    if (!(e instanceof Issue)) throw e
-    const issue = issueStatus(e)
-    row.metadata_status = issue.status
-    row.source_url ??= snapshot.source_url
-    row.problems = [
-      ...row.problems.filter((p) => p.stage !== 'metadata'),
-      {
-        stage: 'metadata',
-        field: null,
-        url: row.source_url,
-        ...issue,
-        attempts: 1,
-        at: new Date().toISOString()
-      }
-    ]
-    metadataLinks(row, 'import')
-    await db.saveApp(row)
-  }
+export async function stageRegion(db: Dataset, snapshot: Snapshot, entry: Snapshot['entries'][number], o: RunOptions) {
+  await rankedMetadata(db, snapshot, entry, o)
 }

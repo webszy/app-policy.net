@@ -3,6 +3,7 @@ import { parse } from 'csv-parse/sync'
 import { z } from 'zod'
 import { canonical, Issue, metadata, type Metadata } from './model.ts'
 import type { Network } from './network.ts'
+import { searchUrl } from './sources/apple/charts.ts'
 
 export type Filters = {
   source?: string
@@ -90,14 +91,7 @@ const appleSearch: Adapter = async (f, network) => {
   if (!f.keyword) throw new Issue('keyword_required')
   if (f.category && !genres[f.category]) throw new Issue('unsupported_apple_category')
   const storefront = country(f.storefront)
-  const url = new URL('https://itunes.apple.com/search')
-  url.search = new URLSearchParams({
-    term: f.keyword,
-    country: storefront,
-    media: 'software',
-    entity: 'software',
-    limit: String(Math.min(200, f.limit)),
-  }).toString()
+  const url = searchUrl(f.keyword, storefront, Math.min(200, f.limit))
   const row = z.object({
     trackId: z.number(),
     trackName: z.string(),

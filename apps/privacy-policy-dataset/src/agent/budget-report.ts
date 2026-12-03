@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { atomic, optional, report } from '../store.ts'
 import { Issue } from '../model.ts'
 import type { Dataset } from '../storage/legal.ts'
+import { sourceRequests } from '../sources/independent.ts'
 import { chartKey, type Chart, type Settings } from '../validators/legal.ts'
 import { requiresBudgetPublication, type DispatchPolicy, type Reading } from './budget.ts'
 import { chartJobs, queueStatus, type Position } from './budget-queue.ts'
@@ -14,7 +15,7 @@ import type { GitPublication } from './publication.ts'
 type Run = {
   id: string
   started_at: string
-  start_budget: Reading
+  start_budget: Reading | null
   policy: DispatchPolicy
   baseline: ReturnType<typeof documentTotals>
   claims: { app_id: string; storefront: 'us' | 'cn' }[]
@@ -44,6 +45,8 @@ export class RunJournal {
   private ready = false
   private existingDocuments = new Set<string>()
   private publisher?: GitPublication
+  private chartOnly: boolean
+  sourceIssues: Record<string, number> = {}
   publications: Awaited<ReturnType<GitPublication['retry']>> = []
   readonly progress: CollectionProgress
   run!: Run
@@ -53,7 +56,8 @@ export class RunJournal {
     settings: Settings,
     reports: string,
     categories: Record<string, string> = {},
-    publisher?: GitPublication
+    publisher?: GitPublication,
+    chartOnly = false
   ) {
     this.db = db
     this.queue = queue
@@ -61,7 +65,8 @@ export class RunJournal {
     this.reports = reports
     this.path = join(db.root, 'state', 'budget-run.json')
     this.historyPath = join(db.root, 'state', 'runs.jsonl')
-    this.progress = new CollectionProgress(db, queue, settings, categories, reports)
+    this.chartOnly = chartOnly
+    this.progress = new CollectionProgress(db, queue, settings, categories, reports, chartOnly)
     this.publisher = publisher
   }
   private remember(row: RunResult) {
@@ -95,6 +100,9 @@ export class RunJournal {
   async recover(initial?: string | null) {
     await this.progress.load(initial)
     await this.progress.inspect(true)
+    for (const r of await sourceRequests(this.db)) {
+      if (r.reason) this.sourceIssues[r.reason] = (this.sourceIssues[r.reason] ?? 0) + 1
+    }
     const ledger = await optional(this.historyPath)
     let damagedHistory = false
     for (const line of ledger?.trim().split('\n').filter(Boolean) ?? []) {
@@ -134,6 +142,7 @@ export class RunJournal {
         if (
           last?.last_position?.app_id &&
           last.resume_position?.app_id === last.last_position.app_id &&
+          last.resume_position.storefront === last.last_position.storefront &&
           last.resume_position.snapshot_id === last.last_position.snapshot_id
         )
           this.progress.inFlight = last.last_position
@@ -141,9 +150,9 @@ export class RunJournal {
       if (prior.active) {
         z.uuid().parse(prior.run.id)
         this.run = prior.run
-        if (this.run.current?.snapshot_id) {
-          this.progress.resume = this.run.current
-          this.progress.inFlight = this.run.current
+        if (this.run.current) {
+          if (this.run.current.snapshot_id) this.progress.resume = this.run.current
+          if (this.run.current.app_id) this.progress.inFlight = this.run.current
         }
         this.progress.reconcile()
         const done = this.history.get(this.run.id)
@@ -155,7 +164,7 @@ export class RunJournal {
     if (this.publisher && this.progress.integrity.valid) this.publications = await this.publisher.retry()
     this.ready = true
   }
-  async open(policy: DispatchPolicy, starting: Reading) {
+  async open(policy: DispatchPolicy, starting: Reading | null) {
     if (!this.ready) await this.recover()
     this.existingDocuments = new Set(this.db.docs.keys())
     this.run = {
@@ -216,7 +225,7 @@ export class RunJournal {
     const integrity = await this.progress.inspect()
     if (!integrity.valid) reason = integrity.error!
     const jobs = chartJobs(this.db, this.queue, this.settings, this.progress.resume)
-    const queue = queueStatus(this.db, jobs, this.failures(), this.progress.resume, this.progress.inFlight)
+    const queue = queueStatus(this.db, jobs, this.failures(), this.progress.resume, this.progress.inFlight, this.chartOnly)
     const apps = new Set<string>()
     let regions = 0,
       failed = 0,
@@ -253,9 +262,13 @@ export class RunJournal {
       needs_review_regions: review,
       blocked_regions: blocked,
       chart_failures: r.attempted,
-      current_chart: r.current?.chart ?? queue.resume_position?.chart ?? null,
+      current_chart: (r.current ?? queue.resume_position)?.chart ?? null,
       last_position: r.current,
       ...queue,
+      source_blockage: !queue.resume_position && (jobs.length || Object.keys(this.sourceIssues).length)
+        ? { reason: 'no_authorized_app_sources', chart_restrictions: queue.chart_restrictions,
+            unresolved_inputs: this.sourceIssues, pending_independent_regions: queue.pending_independent_regions }
+        : null,
       stop_reason: reason,
       batch: this.progress.batchState(),
       publication_budget:

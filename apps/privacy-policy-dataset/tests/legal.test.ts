@@ -105,6 +105,7 @@ function options(
       metadata: async (id, s) => ({ ...fixture(id, s).metadata, metadata_status: 'success' })
     },
     browser: false,
+    metadataRights: host + '/license',
     maxPages: 10,
     maxDepth: 2,
     sites: [],
@@ -116,7 +117,7 @@ function options(
 describe('official chart and regional metadata contracts', () => {
   it('expands configured order with independent category tasks, no game subcategories', async () => {
     const c = await configuration('config')
-    expect(c.queue[0]).toEqual(chart)
+    expect(c.queue[0]).toEqual({ ...chart, requested_device: 'iphone' })
     expect(c.queue.length).toBe(4 * (Object.keys(c.categories).length + 1))
     expect(c.queue.filter((x) => x.category === 'all-apps').map((x) => [x.storefront, x.chart])).toEqual([
       ['us', 'top-free'],
@@ -170,7 +171,8 @@ describe('official chart and regional metadata contracts', () => {
       is_free: true,
       description: r.description,
       app_website_url: null,
-      developer_website_url: host + '/',
+      seller_website_url: host + '/',
+      developer_website_url: null,
       eula_url: null,
       privacy_policy_url: null,
       has_in_app_purchases: null
@@ -178,12 +180,15 @@ describe('official chart and regional metadata contracts', () => {
     expect(() => parseLookup({ resultCount: 1, results: [r] }, '11', 'us', host)).toThrow()
     expect(() => metadataSchema.parse({ ...m, app_id: '../../42' })).toThrow()
   })
-  it('requires distinct source permission and iPhone evidence before any chart request', async () => {
+  it('continues to honor unconfigured sources and reviewed legacy metadata approvals', async () => {
     const send = vi.fn(),
       net = new Network(send, 0)
     await expect(new AppleCharts(net, []).capture(chart, 1)).rejects.toThrow('permission_unverified')
     await expect(
-      new AppleCharts(net, [
+      new AppleCharts(new Network(async u => u.pathname === '/robots.txt' ? page('') : page(JSON.stringify({
+        feed: { id: u.href, country: 'us', title: 'Top Free Apps', results: [{ kind: 'apps', id: '11',
+          name: 'Fixture', url: 'https://apps.apple.com/us/app/fixture/id11' }] }
+      })), 0), [
         {
           source: 'apple-rss',
           allow_internal_metadata: true,
@@ -192,7 +197,7 @@ describe('official chart and regional metadata contracts', () => {
           device_evidence: null
         }
       ]).capture(chart, 1)
-    ).rejects.toThrow('iphone_scope_unverified')
+    ).resolves.toMatchObject({ source_device_scope: 'unspecified', device_evidence: null })
     expect(send).not.toHaveBeenCalled()
   })
   it('imports licensed app JSON, JSONL, CSV and one-row-per-rank CSV snapshots', async () => {

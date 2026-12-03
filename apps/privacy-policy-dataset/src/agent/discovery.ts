@@ -76,7 +76,7 @@ export function classify(
   if (
     !link &&
     (field === 'developer_website_url' || field === 'app_website_url') &&
-    !app.links.some((l) => l.field === field && canonical(l.original_url) === url) &&
+    !app.links.some((l) => (l.field === field || l.field === 'seller_website_url') && canonical(l.original_url) === url) &&
     !task.decisions.some((d) => d.link_id && d.target_url === url && d.classification === r.classification)
   )
     throw new Issue('website_needs_attributed_link')

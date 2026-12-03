@@ -3,8 +3,8 @@ import { extname } from 'node:path'
 import { parse } from 'csv-parse/sync'
 import { z } from 'zod'
 import { Issue } from '../model.ts'
-import { chart, discovery, entry, metadataSchema, timestamp, text, url } from '../validators/legal.ts'
-import { freezeSnapshot } from './apple/charts.ts'
+import { chart, deviceScope, discovery, entry, metadataSchema, timestamp, text, url } from '../validators/legal.ts'
+import { feedUrl, freezeSnapshot } from './apple/charts.ts'
 
 export const appInput = z
   .strictObject({
@@ -16,16 +16,18 @@ export const appInput = z
   })
   .refine((r) => Boolean(r.metadata.source_url && r.metadata.app_name), 'import requires a source and name')
 const chartInput = chart.extend({
+  device: z.literal('iphone').default('iphone'),
   source: text,
   source_url: url,
-  device_evidence: url,
+  device_evidence: url.nullable(),
+  source_device_scope: deviceScope.optional(),
   rights_evidence: url,
   captured_at: timestamp,
   limit: z.int().min(1).max(100),
   entries: z.array(entry)
 })
 export type ImportedApp = z.infer<typeof appInput>
-export async function readImport(path: string, kind: 'apps' | 'chart') {
+export async function readImportRows(path: string): Promise<unknown[]> {
   const fmt = extname(path).toLowerCase(),
     body = (await readFile(path, 'utf8')).replace(/^\uFEFF/, '')
   let rows: unknown[]
@@ -56,6 +58,7 @@ export async function readImport(path: string, kind: 'apps' | 'chart') {
               'categories',
               'category_ids',
               'supported_languages',
+              'supported_devices',
               'price',
               'rating',
               'rating_count',
@@ -71,6 +74,16 @@ export async function readImport(path: string, kind: 'apps' | 'chart') {
       return fields
     })
   } else throw new Issue('unsupported_import_format')
+  return rows
+}
+export function parseAppInput(row: unknown) {
+  if (!row || typeof row !== 'object') throw new Issue('invalid_import')
+  if ('metadata' in row) return appInput.parse(row)
+  const { rights_evidence, links, document_language, metadata_evidence, ...metadata } = row as Record<string, unknown>
+  return appInput.parse({ metadata, rights_evidence, links, document_language, metadata_evidence })
+}
+export async function readImport(path: string, kind: 'apps' | 'chart') {
+  let rows = await readImportRows(path)
   if (kind === 'chart') {
     // CSV/JSONL may represent one snapshot as one row per ranked entry.
     if (rows.length && rows.every((r) => r && typeof r === 'object' && 'rank' in r)) {
@@ -90,18 +103,22 @@ export async function readImport(path: string, kind: 'apps' | 'chart') {
         { ...first, entries: data.map((r) => ({ rank: r.rank, app_id: r.app_id, metadata: r.metadata })) }
       ]
     }
-    return { apps: [], charts: rows.map((r) => freezeSnapshot(chartInput.parse(r))) }
+    return { apps: [], charts: rows.map(raw => {
+      const c = chartInput.parse(raw)
+      const endpoint = new URL(c.source_url)
+      if (['apple-search', 'apple-lookup'].includes(c.source) ||
+        (endpoint.hostname === 'itunes.apple.com' && /^\/(search|lookup)\/?$/.test(endpoint.pathname)))
+        throw new Issue('unranked_source')
+      if (c.source === 'apple-rss' || endpoint.hostname === 'rss.marketingtools.apple.com') {
+        if (c.category !== 'all-apps' || c.source_url !== feedUrl(c, c.limit))
+          throw new Issue('wrong_chart_identity')
+        if (c.source_device_scope !== 'unspecified') throw new Issue('rss_device_scope_unspecified')
+      }
+      return freezeSnapshot(c)
+    }) }
   }
   return {
     charts: [],
-    apps: rows.map((row) => {
-      if (!row || typeof row !== 'object') throw new Issue('invalid_import')
-      if ('metadata' in row) return appInput.parse(row)
-      const { rights_evidence, links, document_language, metadata_evidence, ...metadata } = row as Record<
-        string,
-        unknown
-      >
-      return appInput.parse({ metadata, rights_evidence, links, document_language, metadata_evidence })
-    })
+    apps: rows.map(parseAppInput)
   }
 }

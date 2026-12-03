@@ -5,6 +5,7 @@ import type { LegalText } from '../extractor/legal.ts'
 import { addLink, discoverLinks, explore, isDocument, legalField, metadataLinks } from './links.ts'
 import {
   currentObservations,
+  metadataSchema,
   versionRef,
   recordSchema,
   regionKey,
@@ -16,6 +17,8 @@ import {
 } from '../validators/legal.ts'
 import { Dataset } from '../storage/legal.ts'
 import type { ChartAdapter } from '../sources/apple/charts.ts'
+import { retainMetadata, snapshotRestriction, sourceDecision, type MetadataPermit, type PolicyConfig } from '../sources/policy.ts'
+import type { Snapshot } from '../validators/legal.ts'
 import type { ImportedApp } from '../sources/import.ts'
 import type { ExploreOptions } from './links.ts'
 
@@ -23,6 +26,7 @@ export type RunOptions = Pick<ExploreOptions, 'maxDepth' | 'maxPages' | 'sites'>
   network: Network
   adapter: ChartAdapter
   metadataRights?: string
+  sourcePolicy?: PolicyConfig
   grants: Permission[]
   restricted?: SourceAccess[]
   browser: boolean
@@ -34,9 +38,67 @@ export function seed(store: Dataset, metadata: Metadata) {
       recordSchema.parse({ ...metadata, created_at: new Date().toISOString() })
   )
 }
-export async function importApp(store: Dataset, input: ImportedApp) {
+export function lookupPermit(o: RunOptions): MetadataPermit | null {
+  if (o.sourcePolicy) return sourceDecision(o.sourcePolicy, 'apple-lookup').permit
+  return o.metadataRights ? { status: 'allowed', scope: 'reviewed_metadata', evidence: o.metadataRights } : null
+}
+function recordMetadataUse(app: AppRecord, source: string, permit: MetadataPermit) {
+  if (!app.metadata_evidence.includes(source)) app.metadata_evidence.push(source)
+  if (permit.status === 'allowed' && permit.scope === 'reviewed_metadata' && !app.metadata_rights.includes(permit.evidence))
+    app.metadata_rights.push(permit.evidence)
+  app.metadata_uses ??= []
+  if (!app.metadata_uses.some(u => u.source_url === source && u.evidence === permit.evidence &&
+    u.status === permit.status && u.scope === permit.scope)) app.metadata_uses.push({ source_url: source, ...permit })
+}
+export function applyMetadata(app: AppRecord, meta: Metadata, permit: MetadataPermit, method: 'lookup' | 'import') {
+  if (regionKey(meta) !== regionKey(app) || !meta.source_url) throw new Issue('metadata_identity_mismatch')
+  const retained = retainMetadata(meta, permit)
+  for (const [key, value] of Object.entries(retained))
+    if (value != null && key !== 'metadata_status') Object.assign(app, { [key]: value })
+  recordMetadataUse(app, meta.source_url, permit)
+  metadataLinks(app, method, retained, meta.description)
+}
+async function enrich(app: AppRecord, o: RunOptions) {
+  const permit = lookupPermit(o)
+  if (!permit) throw new Issue('metadata_permission_unverified')
+  const m = await withStorefront(app.storefront, () => o.adapter.metadata(app.app_id, app.storefront))
+  applyMetadata(app, m, permit, 'lookup')
+  if (!app.app_name) throw new Issue('metadata_name_unavailable')
+  app.metadata_status = 'success'
+  app.problems = app.problems.filter(p => p.stage !== 'metadata')
+}
+/** Materialize a ranked identity once, using Lookup when available and the frozen row as fallback. */
+export async function rankedMetadata(db: Dataset, s: Snapshot, entry: Snapshot['entries'][number], o: RunOptions) {
+  const restriction = o.sourcePolicy && snapshotRestriction(o.sourcePolicy, s)
+  if (restriction) throw new Issue(restriction)
+  const app = seed(db, metadataSchema.parse({ platform: 'ios', app_id: entry.app_id, storefront: s.storefront }))
+  const official = s.source === 'apple-rss' || s.source === 'apple-legacy-rss'
+  const alreadyEnriched = app.source_type === 'apple-lookup'
+  const permit: MetadataPermit = { status: s.metadata_retention_status ?? 'allowed',
+    scope: s.metadata_retention_status === 'conditional' ? 'discovery_fields' : 'reviewed_metadata', evidence: s.rights_evidence }
+  recordMetadataUse(app, s.source_url, permit)
+  app.collection_source ??= 'chart'
+  if (app.metadata_status !== 'success') {
+    if (entry.metadata) applyMetadata(app, { ...entry.metadata, source_url: entry.metadata.source_url ?? s.source_url }, permit, 'import')
+    app.source_url ??= s.source_url
+    if (app.app_name) app.metadata_status = 'success'
+  }
+  if (app.metadata_status !== 'success' || (official && !alreadyEnriched)) {
+    try { await enrich(app, o) } catch (e) {
+      const issue = issueStatus(e)
+      const previous = app.problems.find(p => p.stage === 'metadata')
+      app.problems = [...app.problems.filter(p => p.stage !== 'metadata'), { ...issue, stage: 'metadata', field: null,
+        url: null, attempts: (previous?.attempts ?? 0) + 1, at: new Date().toISOString() }]
+      if (!app.app_name) app.metadata_status = issue.status
+    }
+  }
+  await db.saveApp(app)
+  return app
+}
+export async function importApp(store: Dataset, input: ImportedApp, origin: 'independent' | 'chart' = 'independent') {
   const app = seed(store, input.metadata),
     before = JSON.stringify(app)
+  if (origin === 'independent' || !app.collection_source) app.collection_source = origin
   for (const [k, v] of Object.entries(input.metadata))
     if (v !== null && k !== 'metadata_status') Object.assign(app, { [k]: v })
   app.metadata_status = 'success'
@@ -57,23 +119,22 @@ export async function importApp(store: Dataset, input: ImportedApp) {
           x.discovery_method === l.discovery_method
       )!.resolved_url = l.resolved_url
   }
-  metadataLinks(app, 'import')
+  metadataLinks(app, 'import', input.metadata)
   if (before !== JSON.stringify(app)) {
-    app.finished_at = null
     app.collected_at ??= app.created_at
     await store.saveApp(app)
   }
   return app
 }
 const blocked =
-  /requires_licensed_import|permission|not_reviewed|not_approved|robots|archiving_restricted|access_restricted|http_(?:401|403|451)|non_public_address|insecure_redirect|license_changed/
+  /requires_licensed_import|permission|retention_(?:unverified|restricted)|not_reviewed|not_approved|robots|archiving_restricted|access_restricted|region_restricted|http_(?:401|403|451)|non_public_address|insecure_redirect|license_changed/
 export function issueStatus(e: unknown): { reason: string; status: Problem['status'] } {
   if (!(e instanceof Issue)) return { reason: 'processing_error', status: 'failed' }
   return {
     reason: e.code,
     status: blocked.test(e.code)
       ? 'blocked'
-      : e.code === 'http_404' || e.code === 'http_410'
+      : ['http_404', 'http_410', 'lookup_gone_in_storefront', 'lookup_empty_storefront_result'].includes(e.code)
         ? 'not_found'
         : e.status
   }
@@ -84,14 +145,14 @@ export const explicitlyAdoptsAppleEula = (body: string) =>
     body
   )
 type Mode = 'run' | 'retry' | 'refresh'
-export async function processRegion(store: Dataset, app: AppRecord, o: RunOptions, mode: Mode = 'run') {
+export async function processRegion(store: Dataset, app: AppRecord, o: RunOptions, mode: Mode = 'run', metadataChecked = false) {
   return withStorefront(app.storefront, async () => {
     if (mode === 'run' && app.finished_at && !app.operation) return app
     const operation = app.operation ?? { mode, completed_urls: [] }
     app.operation = operation
     mode = operation.mode
     app.finished_at = null
-    if (!success(app.metadata_status)) app.metadata_status = 'running'
+    if (!metadataChecked && !success(app.metadata_status)) app.metadata_status = 'running'
     await store.saveApp(app)
     const oldProblems = [...app.problems]
     function clear(stage: Problem['stage'], url: string | null, field: LinkField | null) {
@@ -119,20 +180,13 @@ export async function processRegion(store: Dataset, app: AppRecord, o: RunOption
       })
       return issue.status
     }
-    if (!success(app.metadata_status)) {
+    if (!metadataChecked && (!success(app.metadata_status) || (mode === 'retry' && app.problems.some(p => p.stage === 'metadata')))) {
       try {
-        const meta = await o.adapter.metadata(app.app_id, app.storefront)
-        if (regionKey(meta) !== regionKey(app)) throw new Issue('metadata_identity_mismatch')
-        for (const [k, v] of Object.entries(meta)) if (v !== null) Object.assign(app, { [k]: v })
-        app.metadata_status = 'success'
-        if (o.metadataRights && !app.metadata_rights.includes(o.metadataRights))
-          app.metadata_rights.push(o.metadataRights)
-        if (meta.source_url) app.metadata_evidence = [...new Set([...app.metadata_evidence, meta.source_url])]
-        clear('metadata', null, null)
-        metadataLinks(app, 'lookup')
+        await enrich(app, o)
       } catch (e) {
-        app.metadata_status = fail('metadata', null, null, e)
-        metadataLinks(app, 'import')
+        const status = fail('metadata', null, null, e)
+        if (app.metadata_status !== 'success') app.metadata_status = status
+        if (!app.links.length) metadataLinks(app, app.source_type === 'apple-lookup' ? 'lookup' : 'import')
       }
     }
     await store.saveApp(app)
@@ -152,7 +206,8 @@ export async function processRegion(store: Dataset, app: AppRecord, o: RunOption
     }
     app.website_status = app.links.some((l) => ['app_website_url', 'developer_website_url'].includes(l.field))
       ? 'success'
-      : 'not_found'
+      : app.problems.find(p => p.stage === 'website')?.status ??
+        (app.seller_website_url || app.metadata_status !== 'success' ? 'needs_review' : 'not_found')
     const seen = new Set<string>()
     for (const l of app.links) {
       if (
@@ -246,7 +301,8 @@ export async function processRegion(store: Dataset, app: AppRecord, o: RunOption
       return (
         app.problems.find((p) => p.field && fields.includes(p.field))?.status ??
         app.problems.find((p) => p.stage === 'website' && p.status === 'blocked')?.status ??
-        'not_found'
+        (app.source_type === 'apple-lookup' || app.source_type === 'apple-rss' || app.metadata_status !== 'success'
+          ? 'needs_review' : 'not_found')
       )
     }
     app.privacy_policy_status = summarize(['privacy_policy_url'])

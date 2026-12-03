@@ -12,6 +12,42 @@
     "unknownBudgetPolicy": "pause"
   },
   "source_approvals": [],
+  "source_policies": [
+    {
+      "source_id": "apple-rss", "source_type": "ranked_feed", "official": true,
+      "access_status": "allowed", "discovery_status": "allowed", "metadata_retention_status": "conditional",
+      "metadata_scope": "discovery_fields", "website_discovery_status": "unverified",
+      "document_retention_status": "unverified", "publication_status": "unverified",
+      "evidence_urls": ["https://performance-partners.apple.com/tools", "https://rss.marketingtools.apple.com/"],
+      "applicable_restrictions": ["Internal discovery using the offered Apps feeds. Keep original positions and necessary catalog facts. No artwork or public ranking dataset."],
+      "reviewed_at": "2026-12-03", "reason": "documented_rss_discovery"
+    },
+    {
+      "source_id": "apple-lookup", "source_type": "metadata_lookup", "official": true,
+      "access_status": "allowed", "discovery_status": "allowed", "metadata_retention_status": "conditional",
+      "metadata_scope": "discovery_fields", "website_discovery_status": "unverified",
+      "document_retention_status": "unverified", "publication_status": "unverified",
+      "evidence_urls": ["https://performance-partners.apple.com/search-api", "https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/LookupExamples.html"],
+      "applicable_restrictions": ["Regional ID mapping and attributed website leads. Exclude descriptions and promotional assets from durable discovery records. Respect host rate limits."],
+      "reviewed_at": "2026-12-03", "reason": "documented_catalog_mapping"
+    },
+    {
+      "source_id": "apple-search", "source_type": "keyword_search", "official": true,
+      "access_status": "restricted", "discovery_status": "allowed", "metadata_retention_status": "unverified",
+      "website_discovery_status": "unverified", "document_retention_status": "unverified", "publication_status": "unverified",
+      "evidence_urls": ["https://performance-partners.apple.com/search-api", "https://itunes.apple.com/robots.txt"],
+      "applicable_restrictions": ["The documented keyword interface is subject to Disallow: /search* for this client. Reassess access if that rule changes. Search provides no chart positions."],
+      "reviewed_at": "2026-12-03", "reason": "robots_disallowed"
+    },
+    {
+      "source_id": "apple-legacy-rss", "source_type": "ranked_feed", "official": true,
+      "access_status": "restricted", "discovery_status": "unverified", "metadata_retention_status": "unverified",
+      "website_discovery_status": "unverified", "document_retention_status": "unverified", "publication_status": "unverified",
+      "evidence_urls": ["https://itunes.apple.com/robots.txt"],
+      "applicable_restrictions": ["Legacy category RSS paths were denied during robots checks. Use an independently reviewed chart import or review new source evidence."],
+      "reviewed_at": "2026-12-03", "reason": "robots_disallowed"
+    }
+  ],
   "website_permissions": [
     {
       "url": "https://raw.githubusercontent.com/banmu123/BrewPing/main/README.md",

@@ -52,7 +52,7 @@ async function revision(pkg: string, ref: string) {
 const num = z.int().nonnegative()
 const publicPosition = z
   .object({
-    chart: z.string().regex(/^(us|cn)\.top-(free|paid)\.(all-apps|kids|\d{4})$/),
+    chart: z.string().regex(/^(us|cn)\.top-(free|paid)\.(all-apps|kids|\d{4})$/).nullable(),
     snapshot_id: z
       .string()
       .regex(/^[a-f0-9]{64}$/)
@@ -60,7 +60,7 @@ const publicPosition = z
     storefront: z.enum(['us', 'cn']),
     rank: num.nullable()
   })
-  .transform((p) => ({ ...p, app_id: null }))
+  .transform((p) => ({ ...p, chart_id: p.chart, app_id: null }))
 const publicRow = z.object({
   public_summary: z.literal(true),
   run_id: z.uuid(),
@@ -124,6 +124,7 @@ export class GitPublication {
       last_completed_app: mask(cp.last_completed_app),
       next_position: mask(cp.next_position),
       unfinished_app: mask(cp.unfinished_app),
+      frozen_chart_position: cp.frozen_chart_position && { ...cp.frozen_chart_position, app_id: null },
       requires_local_dataset: cp.counts.app_storefronts > 0 || cp.charts.some((c) => c.snapshot_id !== null)
     }
     const row = publicRow.parse({ ...result, public_summary: true })

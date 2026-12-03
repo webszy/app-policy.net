@@ -29,7 +29,7 @@ pnpm collector:stats --samples
 
 ## 正式榜单命令
 
-在仓库根目录使用当前已登录的 `codex`。正式连续采集按已配置的 US、CN 免费和付费榜顺序运行。取得榜单采集授权或导入有地区、iPhone 口径及留存证据的 Top 100 快照后，即可处理其地区任务。每次只派发一个 Codex 回合，运行可跨多个榜单。
+在仓库根目录使用当前已登录的 `codex`。正式连续采集按已配置的 US、CN 免费和付费榜顺序运行。Apple RSS 总榜按已审阅的内部发现用途请求快照。分类榜和 Kids 可单独导入有地区、来源口径及留存依据的快照。取得真实排名后即可处理相应地区任务。每次只派发一个 Codex 回合，运行可跨多个榜单。
 
 ```sh
 pnpm collector:budget
@@ -43,10 +43,11 @@ pnpm collector:agent --resume --until-remaining 30
 | 根命令 | 操作 |
 | --- | --- |
 | `collector:charts` 或 `collector:discover` | 查看配置中的任务及当前状态。 |
+| `collector:search --keyword TEXT --by app --storefront us --limit 5` | 单次关键词发现。`--by developer` 按开发者名查询。输出来源、查询、时间及地区，`chart_id` 和 `rank` 为 `null`。当前 robots 规则限制访问。 |
 | `collector:import --kind apps --input FILE` | 导入合法来源的地区元数据和已知 URL。 |
 | `collector:import --kind chart --input FILE` | 按原排名导入已获授权的榜单快照。 |
 | `collector:run --next` | 在队列顺序中执行下一个待处理或中断的榜单。 |
-| `collector:run --next --agent` | 准备单份获准的 iPhone 榜单和地区元数据。随后在 `collector:agent --chart` 逐 App 工作，`finish` 更新原榜检查点。 |
+| `collector:run --next --agent` | 准备单份榜单及地区元数据，随快照记录来源设备范围。随后在 `collector:agent --chart` 逐 App 工作，`finish` 更新原榜检查点。 |
 | `collector:retry --next --agent` | 在原榜上重新打开未解决的地区任务，保留审核历史和重试计数。 |
 | `collector:run --all` | 逐榜执行所选范围内的全部待处理任务。 |
 | `collector:run --storefront cn --chart top-paid --category 6002 --limit 100` | 选择地区、榜型和范围。`--force` 对已结束的榜单请求新快照。 |
@@ -61,11 +62,19 @@ pnpm collector:agent --resume --until-remaining 30
 
 ## 来源授权和导入格式
 
-`source_approvals` 默认空。每条需要 `source`、`allow_internal_metadata: true`、`reviewed_at` 和 `evidence`。Apple 总榜和历史分类 RSS 还需要覆盖目标榜单的 `device_evidence`；Lookup 许可独立处理。BrewPing 的开发者 README 是随包审阅的链接发现入口。官网探索的 `website_permissions` 每条记录精确的 `url`、`redirects`、`evidence`、`reviewed_at` 和 `allow_discovery: true`。协议授权文件由 `--rights FILE` 指定，其中 `allow_fetch` 与 `allow_retention` 均须为 true，附访问条款、许可、署名和证据。可以固定 `license_check` 的 SHA-256。任何跳转和浏览器附属资源仍受网络层检查。缺失许可在任务或问题索引中保留原因。
+Apple Marketing Tools RSS v2 是美中免费和付费总榜的主来源。iTunes Lookup 按 `app_id + storefront` 补充地区元数据，失败时保留 RSS 的名称、开发者、分类、商店 URL 和原排名。`seller_website_url` 来自卖方提供的 `sellerUrl`，可供网站发现。`developer_store_url` 来自 `artistViewUrl`。`supported_devices` 记录单个 App 的兼容性。iTunes Search 是补充发现入口，共用软件字段映射、进程内短时缓存、主机限流和重试。实测结果见[来源核验](../../docs/source-verification.md)。
+
+`config/collector.json` 的 `source_policies` 按用途记录访问、App 发现、元数据留存、网站探索、正文留存和公开发布的决定、证据与限制。每类接口的配置覆盖适用的 storefront 和榜型。`allowed` 允许对应操作，`conditional` 只执行已实现的限制条件。`unverified`、`needs_review`、`restricted` 和 `unavailable` 保留各自原因。旧配置的 `source_approvals` 仍可提供内部元数据依据。已配置的新来源策略优先。
+
+RSS 和 Lookup 的 `discovery_fields` 只落盘本地目录映射、原始位置、必要的地区字段和已标明出处的链接。用于归类的描述仅在内存中解析。完整描述、图像和原始响应不进入该范围。`metadata_uses` 记录每个来源的依据和范围，独立授权导入继续记录 `rights_evidence`。Search 留存待核实，结果只作即时线索。公开访问、整份协议留存及再分发各自需要对应依据。
+
+网站访问依据支持精确 `url`、明确审阅的 `scope: "path_prefix"` 或 `scope: "origin"`。Agent 从现有元数据或已观察的链接进入这些范围。旧记录默认只覆盖精确 URL 及列出的跳转。跨域法律链接先作为候选，每跳实施访问、robots、公网 DNS 和地址检查。`--rights FILE` 中的 `allow_fetch` 和 `allow_retention` 分别控制读取和正文落盘，公开发布还需独立的 `publication.evidence`、`notice` 和署名。动态渲染沿用显式资源清单。
+
+`collector:charts` 只读计算当前来源和队列状态。配置中的 108 项独立存在。四个总榜无快照时显示 `source_available / pending_snapshot`，有真实排名才进入 `ready`。100 个旧分类 RSS 当前受 robots 限制，4 个 Kids 榜等待独立导入。旧权限阻塞按本次来源决策重新计算。相同审阅依据下已知的持久拒绝会保留，来源策略更新或出现获准快照后重新评估。
 
 App JSON 使用对象数组，JSONL 每行一个对象。`metadata` 至少包含字符串 `app_id`、`platform: "ios"`、`storefront`、`app_name` 和 `source_url`。`rights_evidence` 指明元数据来源许可。可填写 `links`、`metadata_evidence` 和 `document_language`。样本清单是可以直接导入的实例。CSV 支持扁平字段；数组及嵌套字段使用 JSON 编码，CSV 层照常转义引号。[两个真实 App 的输入](samples/phase-1.1/apps.json)
 
-榜单输入使用 `storefront`、`chart`、`category`、`device`、`source`、`source_url`、`rights_evidence`、`device_evidence`、`captured_at`、`limit` 和 `entries`。每个 entry 有从 1 连续递增的 `rank`、字符串 `app_id` 及可选地区 `metadata`。CSV/JSONL 也支持逐排名一行，重复填写同一快照表头并提供 `rank` 与 `app_id`。总榜写 `all-apps`，分类写 Apple genre ID，Kids 专榜写 `kids`。`source` 是提供方名称。有真实证据的第一方链接可从描述、官网、页脚、法律索引、支持页及隐私正文进入发现流程。商店、开发者官网、产品官网、支持及隐私选择分别建字段。[Schema](src/validators/legal.ts)
+榜单设备字段 `requested_device` 表示目标设备，旧 `device` 仍兼容。`source_device_scope` 可为 `iphone`、`ipad`、`universal` 或 `unspecified`。新 RSS 快照记录 `unspecified` 和空设备证据。历史快照按原设备证据和原 ID 读取。榜单输入使用 `storefront`、`chart`、`category`、`device`、`source`、`source_url`、`rights_evidence`、`device_evidence`、`captured_at`、`limit` 和 `entries`。每个 entry 有从 1 连续递增的 `rank`、字符串 `app_id` 及可选地区 `metadata`。CSV/JSONL 也支持逐排名一行，重复填写同一快照表头并提供 `rank` 与 `app_id`。总榜写 `all-apps`，分类写 Apple genre ID，Kids 专榜写 `kids`。`source` 是提供方名称。有真实证据的第一方链接可从描述、官网、页脚、法律索引、支持页及隐私正文进入发现流程。商店、开发者官网、产品官网、支持及隐私选择分别建字段。[Schema](src/validators/legal.ts)
 
 ## 存储和恢复
 
@@ -115,7 +124,7 @@ pnpm privacy:stats
 
 `--source`、`--storefront`、`--category`、`--keyword` 和 `--limit` 筛选输入。发现和导入的限额按记录计算，采集的限额按去重后的 URL 计算。分类可匹配来源分类或已审核的业务标签。`--concurrency` 为 1–12，单主机还受独立的间隔和 robots 限制。`--dry-run` 只预览，不访问远端或持久化。默认使用系统 DNS；提供合成 DNS 地址的网络可显式使用 `--dns public-doh`，通过固定公网地址的 Google DNS-over-HTTPS 验证 A/AAAA，并把 HTTP 连接固定到验证过的公网 IP。
 
-## 来源及许可
+## 旧版 `privacy:*` 来源及许可
 
 | 来源 | 本阶段处理 |
 | --- | --- |

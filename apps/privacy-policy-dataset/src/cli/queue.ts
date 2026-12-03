@@ -1,7 +1,8 @@
 import { freezeSnapshot } from '../sources/apple/charts.ts'
 import { Dataset } from '../storage/legal.ts'
-import { chartKey, metadataSchema, type Chart, type Task } from '../validators/legal.ts'
-import { issueStatus, processRegion, seed, type RunOptions } from '../discovery/process.ts'
+import { chartKey, type Chart, type Task } from '../validators/legal.ts'
+import { issueStatus, processRegion, rankedMetadata, type RunOptions } from '../discovery/process.ts'
+import { chartReview, chartSourceDecision, snapshotRestriction } from '../sources/policy.ts'
 import { writeReports } from '../reporting/summary.ts'
 import { Issue } from '../model.ts'
 
@@ -52,19 +53,19 @@ export async function prepareChart(
   const pinned = prior?.snapshot_id ? db.snapshots.get(prior.snapshot_id) : undefined
   const expandCoverage = requireFullLimit && pinned && pinned.limit < limit
   const task = prior && !force && !expandCoverage ? structuredClone(prior) : newTask(c, db)
-  if (prior?.workflow === 'agent' && !agent && !force) throw new Issue('resume_agent_chart_first')
+  if (prior?.workflow === 'agent' && (prior.snapshot_id || prior.status === 'running') && !agent && !force)
+    throw new Issue('resume_agent_chart_first')
   if (!force && prior?.status === 'running' && (prior.workflow === 'agent') !== agent)
     throw new Issue('different_chart_workflow_active')
   if (agent) task.workflow = 'agent'
-  if (task.status === 'completed' && !force) return { task, snapshot: undefined }
+  else delete task.workflow
+  if (task.status === 'completed' && pinned?.entries.length && !force) return { task, snapshot: undefined }
   task.started_at ??= new Date().toISOString()
-  task.status = 'running'
   task.ended_at = null
   task.reason = null
-  await db.saveTask(task)
   const pin = task.snapshot_id ?? selectedSnapshot
   let s = pin ? db.snapshots.get(pin) : undefined
-  if (pin && (!s || chartKey(s) !== chartKey(c) || (requireFullLimit && s.limit !== limit)))
+  if (pin && (!s || chartKey(s) !== chartKey(c) || (requireFullLimit && s.limit < limit)))
     throw new Issue('missing_or_mismatched_frozen_snapshot')
   if (!s) {
     // Recover a durable import or an interrupted snapshot publication before contacting Apple.
@@ -72,6 +73,8 @@ export async function prepareChart(
       .filter(
         (s) =>
           chartKey(s) === chartKey(c) &&
+          s.entries.length > 0 &&
+          !(o.sourcePolicy && snapshotRestriction(o.sourcePolicy, s)) &&
           (!requireFullLimit || s.limit >= limit) &&
           (!force ||
             (s.id !== prior?.snapshot_id &&
@@ -80,15 +83,24 @@ export async function prepareChart(
       )
       .sort((a, b) => b.captured_at.localeCompare(a.captured_at))[0]
     try {
-      if (!s) s = await o.adapter.capture(c, limit)
+      if (!s) {
+        task.status = 'pending_snapshot'
+        await db.saveTask(task)
+        if (o.sourcePolicy) {
+          const { reason } = chartSourceDecision(o.sourcePolicy, c)
+          task.source_review = chartReview(o.sourcePolicy, c)
+          if (reason) throw new Issue(reason)
+        }
+        s = await o.adapter.capture(c, limit)
+      }
+      if (!s.entries.length) throw new Issue('chart_empty_feed')
       if (requireFullLimit && s.limit < limit) throw new Issue('chart_limit_below_requested_coverage')
       if (s.limit > limit) s = freezeSnapshot({ ...s, limit, entries: s.entries.slice(0, limit) })
       if (!db.snapshots.has(s.id)) await db.saveSnapshot(s)
     } catch (e) {
       const issue = issueStatus(e)
       task.reason = issue.reason
-      task.status =
-        issue.status === 'blocked' || issue.reason === 'iphone_scope_unverified' ? 'blocked' : 'failed'
+      task.status = issue.reason === 'chart_empty_feed' ? 'unavailable' : issue.status === 'blocked' ? 'blocked' : 'failed'
       task.ended_at = new Date().toISOString()
       await db.saveTask(task)
       await db.reindex()
@@ -97,10 +109,17 @@ export async function prepareChart(
       return { task, snapshot: undefined }
     }
   }
-  if (task.snapshot_id !== s.id) {
-    task.snapshot_id = s.id
+  const restriction = o.sourcePolicy && snapshotRestriction(o.sourcePolicy, s)
+  if (!s.entries.length || restriction) {
+    task.status = restriction ? 'blocked' : 'unavailable'
+    task.reason = restriction ?? 'chart_empty_feed'
+    task.ended_at = new Date().toISOString()
     await db.saveTask(task)
+    return { task, snapshot: undefined }
   }
+  task.status = 'running'
+  task.snapshot_id = s.id
+  await db.saveTask(task)
   return { task, snapshot: s }
 }
 export async function runChart(
@@ -121,14 +140,9 @@ export async function runChart(
   await pool(ids, concurrency, async (id) => {
     const existing = db.apps.get(`ios:${id}:${c.storefront}`)
     if (task.processed.includes(id) && !(mode === 'retry' && existing?.problems.length)) return
-    const entry = snapshot.entries.find((e) => e.app_id === id)!,
-      app = seed(
-        db,
-        entry.metadata ?? metadataSchema.parse({ platform: 'ios', app_id: id, storefront: c.storefront })
-      )
-    if (!app.metadata_rights.includes(snapshot.rights_evidence))
-      app.metadata_rights.push(snapshot.rights_evidence)
-    await processRegion(db, app, o, mode === 'retry' ? 'retry' : 'run')
+    const entry = snapshot.entries.find((e) => e.app_id === id)!
+    const app = await rankedMetadata(db, snapshot, entry, o)
+    await processRegion(db, app, o, mode === 'retry' ? 'retry' : 'run', true)
     checkpoint = checkpoint.then(async () => {
       if (!task.processed.includes(id)) task.processed.push(id)
       await db.saveTask(task)

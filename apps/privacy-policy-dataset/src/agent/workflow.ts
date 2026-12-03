@@ -1,11 +1,11 @@
 import { classify, documentCandidates, known } from './discovery.ts'
-import { readPolicy } from '../collect.ts'
 import { z } from 'zod'
 import { addLink, isDocument, legalField } from '../discovery/links.ts'
 import { issueStatus } from '../discovery/process.ts'
 import { canonical, Issue, type Permission, type SourceAccess } from '../model.ts'
 import { Network, withStorefront } from '../network.ts'
-import { renderLegalPage } from '../fetcher/legal.ts'
+import { readDiscoveryPage, renderLegalPage } from '../fetcher/legal.ts'
+import { documentGrant } from '../sources/policy.ts'
 import { Dataset } from '../storage/legal.ts'
 import {
   currentObservations,
@@ -31,6 +31,7 @@ import {
   type Request
 } from './schema.ts'
 import { activeAgentChart, reconcileChart } from './chart.ts'
+import { independentRegions } from './budget-queue.ts'
 import { dirname, join } from 'node:path'
 
 type RegionRequest = Exclude<Request, { tool: 'next' | 'init' | 'schema' }>
@@ -219,14 +220,10 @@ export class AgentTools {
 
   private checkChart(app: AppRecord) {
     const active = activeAgentChart(this.db)
-    if (
-      this.options.chartOnly &&
-      (!active?.snapshot_id ||
-        active.storefront !== app.storefront ||
-        !this.db.snapshots.get(active.snapshot_id)?.entries.some((e) => e.app_id === app.app_id))
-    )
-      throw new Issue('region_outside_active_chart')
-    return active
+    const member = active?.snapshot_id && active.storefront === app.storefront &&
+      this.db.snapshots.get(active.snapshot_id)?.entries.some(e => e.app_id === app.app_id)
+    if (this.options.chartOnly && !member) throw new Issue('region_outside_active_chart')
+    return member ? active : undefined
   }
 
   async claim(app: AppRecord) {
@@ -331,8 +328,12 @@ export class AgentTools {
       }
     if (r.tool === 'init') throw new Issue('init_requires_sample_cli')
     if (r.tool === 'next') {
+      if (!this.options.chartOnly) {
+        const [independent] = independentRegions(this.db)
+        if (independent) return this.claim(independent)
+      }
       const remaining = await reconcileChart(this.db, this.reports)
-      for (const app of remaining ?? (this.options.chartOnly ? [] : this.db.apps.values())) {
+      for (const app of remaining ?? []) {
         const task = (await this.db.readAgentTask(app)) ?? newTask(app)
         if (task.finished) continue
         return this.claim(app)
@@ -378,26 +379,18 @@ export class AgentTools {
   }
 
   private async fetch(app: AppRecord, url: string, mode: 'static' | 'rendered') {
-    const { network, grants, settings } = this.options
+    const { grants, settings } = this.options
     const grant = grants.find((g) => g.url === url)
     const restricted = this.options.restricted?.find((g) => g.url === url)
-    const site = settings.website_permissions.find((g) => g.url === url)
-    if (restricted && !restricted.allow_fetch) throw new Issue('source_permission_denied')
     const access = grant ?? restricted
-    if (!access && !site) throw new Issue('source_permission_unverified')
-    const allowed = (target: string) =>
-      !this.options.restricted?.some((g) => g.url === target && !g.allow_fetch)
-    const page = access
-      ? await readPolicy(access, network, new Map(), allowed)
-      : await network.read(
-          url,
-          (target) => allowed(target) && (target === url || site!.redirects.includes(target))
-        )
-    const snapshot = makeSnapshot(page, app, url, 'static', access?.document_base_url, !grant)
+    const options = { ...this.options, sites: settings.website_permissions }
+    const page = await readDiscoveryPage(url, options)
+    const retention = documentGrant(url, page.url, grants, options.restricted)
+    const snapshot = makeSnapshot(page, app, url, 'static', access?.document_base_url, !retention)
     if (mode === 'static') return snapshot
     if (!this.options.browser || !grant?.browser_assets) throw new Issue('browser_not_approved')
     if (snapshot.receipt.format !== 'html') throw new Issue('render_requires_html')
-    const rendered = await renderLegalPage(page, grant, this.options)
+    const rendered = await renderLegalPage(page, grant, options)
     return makeSnapshot(rendered, app, url, mode, grant.document_base_url)
   }
 
@@ -501,9 +494,7 @@ export class AgentTools {
       }
     }
     if (r.tool === 'classify') return classify(r, app, task, work, s, this.options.settings.max_depth)
-    const grant = this.options.restricted?.some((g) => g.url === s.receipt.resolved_url)
-      ? undefined
-      : this.options.grants.find((g) => g.url === url)
+    const grant = documentGrant(url, s.receipt.resolved_url, this.options.grants, this.options.restricted)
     if (!grant) {
       work.status = 'blocked'
       setProblem(

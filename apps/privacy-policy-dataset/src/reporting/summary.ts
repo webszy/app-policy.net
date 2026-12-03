@@ -5,6 +5,7 @@ import { Dataset } from '../storage/legal.ts'
 import {
   currentObservations,
   chartKey,
+  snapshotDevice,
   standardEula,
   type AppRecord,
   type DocType,
@@ -58,6 +59,9 @@ export function statistics(db: Dataset, t?: Task) {
     chart_name: t ? chartKey(t) : null,
     storefront: t?.storefront ?? null,
     chart: t?.chart ?? null,
+    requested_device: t?.device ?? null,
+    source_device_scope: snap ? snapshotDevice(snap) : null,
+    device_evidence: snap?.device_evidence ?? null,
     category: t?.category ?? null,
     snapshot_id: snap?.id ?? null,
     chart_status: t?.status ?? null,

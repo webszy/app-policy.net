@@ -22,6 +22,7 @@
     "db:migrate:remote": "pnpm --filter @app-policy/web run db:migrate:remote",
     "test:ui": "pnpm --filter @app-policy/web run test:ui",
     "collector:discover": "pnpm --filter privacy-policy-dataset run legal charts",
+    "collector:search": "pnpm --filter privacy-policy-dataset run legal search",
     "collector:import": "pnpm --filter privacy-policy-dataset run legal import",
     "collector:fetch": "pnpm --filter privacy-policy-dataset run legal fetch",
     "collector:retry": "pnpm --filter privacy-policy-dataset run legal retry",
