@@ -29,7 +29,10 @@ export function renderDocumentMarkdown(source: string) {
   const tokens = parser.parse(source, env)
   const headings: DocumentHeading[] = []
   const used = new Set<string>()
-  const hasTitle = tokens.some(token => token.type === 'heading_open' && token.tag === 'h1')
+  const nextSuffix = new Map<string, number>()
+  const ancestors: { rank: number, level: number }[] = []
+  let currentLevel = 2
+  const rootRank = tokens.reduce((min, token) => token.type === 'heading_open' ? Math.min(min, Number(token.tag.slice(1))) : min, 6)
   for (const [index, token] of tokens.entries()) {
     if (token.type === 'inline') {
       for (const child of token.children ?? []) {
@@ -40,18 +43,28 @@ export function renderDocumentMarkdown(source: string) {
       }
     }
     if (token.type !== 'heading_open' && token.type !== 'heading_close') continue
-    const level = Math.min(6, Number(token.tag.slice(1)) + Number(hasTitle))
+    if (token.type === 'heading_close') {
+      token.tag = `h${currentLevel}`
+      continue
+    }
+    const rank = Number(token.tag.slice(1))
+    while (ancestors.length && ancestors.at(-1)!.rank >= rank) ancestors.pop()
+    const parent = ancestors.at(-1)
+    const level = parent ? Math.min(6, parent.level + 1) : Math.min(6, 2 + rank - rootRank)
+    ancestors.push({ rank, level })
+    currentLevel = level
     token.tag = `h${level}`
-    if (token.type !== 'heading_open') continue
     const text = (tokens[index + 1]?.children ?? [])
       .map(child => child.type.endsWith('break') ? ' ' : child.content).join('').trim()
     const slug = text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-|-$/g, '')
     const base = `section-${slug || 'heading'}`
     let id = base
-    let suffix = 2
+    let suffix = nextSuffix.get(base) ?? 2
     while (used.has(id)) id = `${base}-${suffix++}`
+    nextSuffix.set(base, suffix)
     used.add(id)
     token.attrSet('id', id)
+    token.attrSet('tabindex', '-1')
     headings.push({ id, text: text || 'Untitled section', level })
   }
   return { headings, html: parser.renderer.render(tokens, parser.options, env) }

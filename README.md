@@ -51,6 +51,6 @@ node apps/web/tests/explore-browser.mjs http://127.0.0.1:8787
 
 采集器在每个地区结算后保存检查点。累计 10 个地区或 10 份新增去重正文即核对实际索引和额度。剩余 ≤30% 或额度未知时，隔离提交并推送本轮可分享的成果。[美中各榜采集进度](apps/privacy-policy-dataset/PROGRESS.md)
 
-[公共首页 Phase 2 视觉基准与截图](docs/PUBLIC_SITE_PHASE_2_REPORT.md)
+[公共首页 Phase 2 视觉基准与截图](docs/PUBLIC_SITE_PHASE_2_REPORT.md) · [Explore 目录 Phase 3 验收](docs/PUBLIC_SITE_PHASE_3_REPORT.md) · [App 档案 Phase 4 验收](docs/PUBLIC_SITE_PHASE_4_REPORT.md) · [协议阅读页 Phase 5 验收](docs/PUBLIC_SITE_PHASE_5_REPORT.md) · [公共页面与 SEO Phase 7 验收](docs/PUBLIC_SITE_PHASE_7_REPORT.md)
 
 官网域名为 `app-policy.net`。公共页面通过独立的 Wrangler 配置发布，操作步骤见[发布公共官网](docs/DEVELOPMENT.md#发布公共官网)。

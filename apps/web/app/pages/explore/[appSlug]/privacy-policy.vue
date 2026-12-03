@@ -4,5 +4,5 @@ const entry = await useExploreDocument('privacy-policy')
 </script>
 
 <template>
-  <DocumentLegalPage :app="entry.app" :doc="entry.doc" />
+  <DocumentLegalPage :entry="entry" />
 </template>

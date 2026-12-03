@@ -28,7 +28,7 @@ export async function listFeaturedApps(): Promise<ExploreAppSummary[]> {
 }
 
 function documentInfo(sample: Sample, type: ExploreDocumentType): ExploreDocumentInfo {
-  return { type, title: documentNames[type], language: 'English', lastCheckedAt: sample.checked }
+  return { id: `${sample.slug}/${type}`, contentAvailable: true, type, title: documentNames[type], language: 'English', lastCheckedAt: sample.checked }
 }
 
 export async function getExploreApp(slug: string): Promise<ExploreApp | null> {

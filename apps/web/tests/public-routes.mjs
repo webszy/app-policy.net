@@ -49,9 +49,11 @@ const core = [
   ['/host', 'Privacy policy hosting', false],
 ]
 const otherPages = [
-  ['/about', 'About', false], ['/support', 'Support', false], ['/privacy', 'Site privacy notice', true],
+  ['/clauses', 'Understand the building blocks', true], ['/analyze', 'Understand your app', true],
+  ['/explore/category/travel', 'Travel App Policies', true], ['/explore/category/finance', 'Finance App Policies', true],
+  ['/about', 'Legal documents for app developers.', false], ['/support', 'How can we help?', false], ['/privacy', 'Site privacy notice', true],
   ['/terms', 'Site terms of service', true], ['/changelog', 'Changelog', true],
-  ['/sign-in', 'Sign in', false], ['/sign-up', 'Create an account', false],
+  ['/sign-in', 'Sign in', true], ['/sign-up', 'Create an account', true],
 ]
 for (const [path, heading, noindex] of [...core, ...otherPages]) {
   const response = await fetch(new URL(path, origin))
@@ -65,9 +67,22 @@ for (const [path, heading, noindex] of [...core, ...otherPages]) {
   for (const key of ['name="description"', 'property="og:title"', 'property="og:url"', 'name="twitter:card"']) assert.ok(html.includes(key), `${path} ${key}`)
   assert.equal(/<meta\b[^>]*name="robots"[^>]*noindex/i.test(html), noindex, path)
 }
+for (const [path, expected] of [['/about', true], ['/support', true], ['/host', true], ['/explore/category/travel?q=fold', false], ['/explore/fold-atlas', false]]) {
+  const html = await (await fetch(new URL(path, origin))).text()
+  const script = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/s)
+  assert.equal(Boolean(script), expected, path)
+  if (script) assert.deepEqual(JSON.parse(script[1]).itemListElement.map(item => item.item), ['https://app-policy.net/', `https://app-policy.net${path}`])
+}
+const robots = await (await fetch(new URL('/robots.txt', origin))).text()
+assert.match(robots, /^Sitemap: https:\/\/app-policy\.net\/sitemap\.xml$/m)
+assert.doesNotMatch(robots, /^Disallow:\s*\//m)
 const privacyOnly = await (await fetch(new URL('/explore/meter-finch', origin))).text()
-assert.match(privacyOnly, /<title>Meter Finch — Privacy Policy \| app-policy<\/title>/)
+assert.match(privacyOnly, /<title>Meter Finch Legal Documents \| app-policy<\/title>/)
 assert.doesNotMatch(privacyOnly, /href="\/explore\/meter-finch\/terms-of-service"/)
+for (const [slug, title] of [['fold-atlas', 'Fold Atlas Legal Documents'], ['orbit-spool', 'Orbit Spool Legal Documents']]) {
+  const html = await (await fetch(new URL(`/explore/${slug}`, origin))).text()
+  assert.ok(html.includes(`<title>${title} | app-policy</title>`))
+}
 const entries = new Set()
 for (const path of ['/explore', '/explore?page=2']) {
   const html = await (await fetch(new URL(path, origin))).text()
@@ -85,18 +100,20 @@ for (const path of entries) {
   }
 }
 const sparseApp = await (await fetch(new URL('/explore/kiln-pocket', origin))).text()
-for (const field of ['Category', 'Store region', 'App identifier']) assert.ok(!sparseApp.includes(`<dt>${field}</dt>`), field)
+for (const field of ['Category', 'Store regions', 'Bundle ID']) assert.ok(!sparseApp.includes(`<dt>${field}</dt>`), field)
 for (const path of [
   '/explore/missing-app', '/explore/missing-app/privacy-policy', '/explore/fold-atlas/unknown',
   '/explore/meter-finch/terms-of-service', '/explore/orbit-spool/privacy-policy',
-  '/clauses', '/analyze', '/pricing', '/explore/category/travel',
+  '/pricing', '/clauses/absent', '/explore/category/absent',
 ]) {
-  const res = await fetch(new URL(path, origin), { redirect: 'manual' })
+  const res = await fetch(new URL(path, origin), { redirect: 'manual', headers: { accept: 'text/html' } })
   assert.equal(res.status, 404, path)
+  const html = await res.text()
+  assert.match(html, /<meta[^>]*name="robots"[^>]*noindex/, path)
 }
 const map = await fetch(new URL('/sitemap.xml', origin))
 assert.equal(map.status, 200)
 assert.deepEqual([...((await map.text()).matchAll(/<loc>https:\/\/app-policy\.net([^<]*)<\/loc>/g))].map(match => match[1]), ['/', '/host', '/about', '/support'])
 assert.match(dashboard.headers.get('x-robots-tag') ?? '', /noindex/)
 assert.match(redirect.headers.get('x-robots-tag') ?? '', /noindex/)
-console.log('Six core page types, seven basic routes, eight app overviews and all document slots passed SSR, metadata, availability and index checks.')
+console.log('Public content, categories, eight app profiles, readers, error statuses, breadcrumb metadata, sitemap and robots passed.')

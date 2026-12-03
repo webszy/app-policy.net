@@ -7,7 +7,7 @@ const signedIn = computed(() => Boolean(auth?.userId.value))
 const route = useRoute()
 const menuOpen = ref(false)
 const menuButton = useTemplateRef('menuButton')
-const links = [{ label: 'Explore', path: '/explore' }, { label: 'Clauses' }, { label: 'Analyze' }, { label: 'Host', path: '/host' }]
+const links = [{ label: 'Explore', path: '/explore' }, { label: 'Clauses', path: '/clauses' }, { label: 'Analyze', path: '/analyze' }, { label: 'Host', path: '/host' }]
 watch(() => route.fullPath, () => { menuOpen.value = false })
 function closeMenu() {
   if (!menuOpen.value) return
@@ -24,10 +24,7 @@ function closeMenu() {
         <span aria-hidden="true" class="menu-lines" /><span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
       </button>
       <nav id="site-nav" class="site-nav" :class="{ 'menu-open': menuOpen }" aria-label="Main navigation">
-        <template v-for="link in links" :key="link.label">
-          <NuxtLink v-if="link.path" :to="link.path" class="nav-link" :aria-current="route.path === link.path ? 'page' : route.path.startsWith(link.path + '/') ? 'location' : undefined">{{ link.label }}</NuxtLink>
-          <span v-else class="nav-link nav-planned" title="Coming soon">{{ link.label }}<small>Coming soon</small></span>
-        </template>
+        <NuxtLink v-for="link in links" :key="link.path" :to="link.path" class="nav-link" :aria-current="route.path === link.path ? 'page' : route.path.startsWith(link.path + '/') ? 'location' : undefined">{{ link.label }}</NuxtLink>
         <NuxtLink v-if="!signedIn" to="/sign-in" class="nav-link mobile-sign-in">Sign in</NuxtLink>
       </nav>
       <div class="header-actions">

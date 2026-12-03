@@ -7,6 +7,13 @@ export const documentNames: Record<ExploreDocumentType, string> = {
 }
 
 export interface ExploreDocumentInfo {
+  id: string
+  contentAvailable: boolean
+  representation?: 'original' | 'archive' | 'summary'
+  collectionStatus?: 'not-collected'
+  storeRegion?: string
+  collectedAt?: string
+  effectiveDate?: string
   type: ExploreDocumentType
   title: string
   language?: string
@@ -32,8 +39,19 @@ export interface ExploreAppSummary {
 }
 
 export interface ExploreApp extends ExploreAppSummary {
+  appStoreId?: string
   identifier?: string
   developerWebsite?: string
   storeUrl?: string
   documents: ExploreDocumentInfo[]
+}
+
+export type ExploreFacet = 'category' | 'platform' | 'region' | 'document'
+export type ExploreFilters = Partial<Record<ExploreFacet, string>>
+export type ExploreParams = ExploreFilters & { q?: string, sort?: string, page?: string }
+export interface ExploreFacetGroup {
+  key: ExploreFacet
+  label: string
+  all: string
+  options: { value: string, label: string, count: number }[]
 }

@@ -4,5 +4,5 @@ const entry = await useExploreDocument('terms-of-service')
 </script>
 
 <template>
-  <DocumentLegalPage :app="entry.app" :doc="entry.doc" />
+  <DocumentLegalPage :entry="entry" />
 </template>

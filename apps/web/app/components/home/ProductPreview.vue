@@ -2,12 +2,12 @@
 import type { ExploreAppSummary, ExploreDocument } from '~/types/explore'
 import { documentNames } from '~/types/explore'
 import { explorePath } from '~/utils/explore'
-import { renderDocumentMarkdown } from '~~/shared/utils/markdown'
+import { renderDocumentMarkdown, renderMarkdown } from '~~/shared/utils/markdown'
 
 const props = defineProps<{ apps: ExploreAppSummary[], app: ExploreAppSummary, doc: ExploreDocument }>()
 const contents = computed(() => renderDocumentMarkdown(props.doc.markdown).headings)
 // Use the opening section from the actual sample in the miniature reading pane.
-const excerpt = computed(() => renderDocumentMarkdown((props.doc.markdown.split(/\n(?=## )/)[0] ?? '').replace(/^## /, '### ')).html)
+const excerpt = computed(() => renderMarkdown((props.doc.markdown.split(/\n(?=## )/)[0] ?? '').replace(/^## /, '### ')))
 </script>
 
 <template>

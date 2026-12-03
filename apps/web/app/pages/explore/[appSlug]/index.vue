@@ -1,52 +1,25 @@
 <script setup lang="ts">
-import { documentNames } from '~/types/explore'
-import { publicWebUrl } from '~/utils/explore'
+import '~/assets/css/profile.css'
+import { getExploreProfile } from '~/services/explore-profile'
 
 definePageMeta({ layout: 'public', key: route => route.path })
-const app = await useExploreApp()
-const available = app.documentTypes.map(type => documentNames[type]).join(' & ')
-usePublicSeo(`${app.name} — ${available || 'App Overview'} | app-policy`, `Explore ${available || 'the app overview'} for ${app.name} by ${app.developer}.`, { noindex: true })
-const sources = [
-  { label: 'Developer website', url: publicWebUrl(app.developerWebsite) },
-  { label: 'App Store URL', url: publicWebUrl(app.storeUrl) },
-].filter(source => source.url)
-const officialSources = [
-  ...sources,
-  ...app.documents.map(doc => ({ label: doc.title, url: publicWebUrl(doc.sourceUrl) })).filter(source => source.url),
-]
+const slug = String(useRoute().params.appSlug)
+const { data, status, refresh } = await useLazyAsyncData(`explore:profile:${slug}`, () => getExploreProfile(slug))
+const profile = computed(() => data.value?.profile)
+const missing = computed(() => status.value === 'success' && !profile.value)
+if (import.meta.server) {
+  if (missing.value) setResponseStatus(404)
+  if (status.value === 'error') setResponseStatus(500)
+}
+usePublicSeo(() => profile.value?.title ?? (missing.value ? 'App not found | app-policy' : 'App legal information | app-policy'),
+  () => profile.value?.description ?? 'App legal documents and their original sources.', { noindex: true })
 </script>
 
 <template>
-  <div class="site-width detail-page">
-    <SiteBreadcrumb :items="[{ label: 'Explore', to: '/explore' }, { label: app.name }]" />
-    <header class="app-heading">
-      <ExploreAppIcon :app="app" />
-      <div><p v-if="app.isExample" class="eyebrow">Fictional app</p><h1>{{ app.name }}</h1><p>{{ app.developer }}</p></div>
-    </header>
-    <div class="app-details-grid">
-      <div>
-        <section>
-          <h2 class="section-heading">Available documents</h2>
-          <div class="doc-card-list"><ExploreDocumentCard v-for="doc in app.documents" :key="doc.type" :doc="doc" :slug="app.slug" /></div>
-        </section>
-        <section id="official-sources" class="sources-section">
-          <h2 class="section-heading">Official sources</h2>
-          <ul v-if="officialSources.length">
-            <li v-for="source in officialSources" :key="source.label"><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.label }} ↗</a></li>
-          </ul>
-          <p v-else>No official source links are listed for this app.</p>
-        </section>
-      </div>
-      <aside class="info-panel">
-        <h2>App information</h2>
-        <dl>
-          <template v-if="app.category"><dt>Category</dt><dd>{{ app.category }}</dd></template>
-          <template v-if="app.platforms.length"><dt>Platform</dt><dd>{{ app.platforms.join(', ') }}</dd></template>
-          <template v-if="app.storeRegions.length"><dt>Store region</dt><dd>{{ app.storeRegions.join(', ') }}</dd></template>
-          <template v-if="app.identifier"><dt>App identifier</dt><dd><code>{{ app.identifier }}</code></dd></template>
-          <template v-for="source in sources" :key="source.label"><dt>{{ source.label }}</dt><dd><a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.url }}</a></dd></template>
-        </dl>
-      </aside>
-    </div>
-  </div>
+  <div class="public-design app-profile"><div class="design-width">
+    <div v-if="status === 'error'" class="profile-message" role="alert"><h1>Unable to load this app.</h1><button class="site-button" @click="refresh()">Retry</button></div>
+    <div v-else-if="missing" class="profile-message"><h1>App not found.</h1><p>This app is not available in our directory.</p><NuxtLink class="site-button" to="/explore">Back to Explore</NuxtLink></div>
+    <ProfileOverview v-else-if="profile" :profile="profile" />
+    <div v-else role="status" aria-label="Loading app profile" class="profile-loading"><div class="profile-header"><i /><b /></div><div class="profile-columns"><i /><i /></div></div>
+  </div></div>
 </template>

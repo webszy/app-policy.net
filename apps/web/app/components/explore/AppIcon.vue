@@ -8,7 +8,7 @@ const failedUrl = ref<string>()
 
 <template>
   <span aria-hidden="true" class="app-icon" :data-mark="app.icon">
-    <img v-if="url && url !== failedUrl" :src="url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" @error="failedUrl = url">
+    <img v-if="url && url !== failedUrl" :src="url" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" @error="failedUrl = url">
     <template v-else-if="app.icon"><i /><i /><i /></template>
     <template v-else>{{ app.name.slice(0, 1) }}</template>
   </span>

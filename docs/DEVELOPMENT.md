@@ -32,9 +32,9 @@ Phase 1.2 的 `collector:agent --samples` 使用 `samples/phase-1.2/`，支持�
 
 `app/layouts/public.vue` 与 `app/layouts/document.vue` 共用 `SiteShell`、Header 和 Footer。后者用于 `/explore/:appSlug/privacy-policy` 与 `/explore/:appSlug/terms-of-service`。原 `default.vue` 继续服务 Dashboard。`app/assets/css/public.css` 在公共站点容器设置配色、宽度和排版，两种主题随系统偏好切换。
 
-`app/services/explore.ts` 是公共案例的数据入口。`listExploreApps()` 提供卡片摘要，`listFeaturedApps()` 提供首页精选，`getExploreApp(slug)` 载入概览和文档元数据，`getExploreDocument(slug, type)` 按需读取单份正文。UI 契约在 `app/types/explore.ts`。当前实现从 `app/mocks/explore.ts` 将示例元数据和文档种类映射到该契约。`useExploreApp()` 和 `useExploreDocument()` 在 SSR 及站内导航时处理缺失资源。搜索、筛选与内存分页通过 `/explore` 的 `q`、`category`、`platform`、`region`、`document`、`page` 参数恢复。
+`app/services/explore.ts` 是公共案例的数据入口。`listExploreApps()` 提供卡片摘要，`listFeaturedApps()` 提供首页精选，`getExploreApp(slug)` 载入概览和文档元数据，`getExploreDocument(slug, type)` 按需读取单份正文。UI 契约在 `app/types/explore.ts`。当前实现从 `app/mocks/explore.ts` 将示例元数据和文档种类映射到该契约。`getExploreProfile(slug)` 组合 App 元数据、可读文档入口、安全外链与同分类应用摘要。详情页单独处理读取错误和缺失记录。`useExploreDocument()` 处理正文缺失。目录页通过 `app/services/explore-directory.ts` 的 `getExploreApps(query)` 读取当前页、总数、分类计数、筛选选项及生效参数。`q`、`category`、`platform`、`region`、`document`、`sort`、`page` 随 URL 恢复。列表及网格偏好存于浏览器本地。
 
-`usePublicSeo()` 统一生成 Canonical、Open Graph 与 Twitter 元数据。案例目录、App、正文以及待发布的基础页面带 `noindex`。`public/sitemap.xml` 显式列出首页、Host、About、Support。Dashboard 的 HTTP 响应另带 `X-Robots-Tag`。将来接入经授权的正式数据时，先完成字段与正文级公开审核，再更新索引策略和 Sitemap。
+`usePublicSeo()` 统一生成 Canonical、Open Graph 与 Twitter 元数据。案例目录、App、正文以及待发布的基础页面带 `noindex`。`shared/public-site.ts` 维护已审核的静态页面，供 SSR 元数据和 `server/routes/sitemap.xml.get.ts` 共用；当前含首页、Host、About、Support。Dashboard 的 HTTP 响应另带 `X-Robots-Tag`。将来接入经授权的正式数据时，先完成字段与正文级公开审核，再更新索引策略和 Sitemap。
 
 启动 `pnpm dev` 或构建后启动 `pnpm preview`，在另一终端将下列端口换成该服务的本机端口。
 
@@ -43,7 +43,7 @@ node apps/web/tests/public-routes.mjs http://127.0.0.1:8787
 node apps/web/tests/explore-browser.mjs http://127.0.0.1:8787
 ```
 
-第一条检查 SSR、可用文档、404、SEO 和匿名权限。第二条用 Chrome 检查目录筛选、刷新与历史、布局、主题和页内导航。已有工作台与编辑器测试仍使用 `pnpm test:ui` 的独立身份和 D1。
+第一条检查 SSR、可用文档、404、SEO 和匿名权限。第二条用 Chrome 检查目录筛选、刷新与历史、布局、主题和页内导航。针对开发服务器还可运行 `node apps/web/tests/explore-directory-states.mjs http://127.0.0.1:3000`，在隔离的浏览器会话中验证慢加载、错误、Retry、空数据及缺失图标。已有工作台与编辑器测试仍使用 `pnpm test:ui` 的独立身份和 D1。
 
 ## 本地和远程 D1
 
@@ -111,3 +111,13 @@ pnpm --filter @app-policy/web exec wrangler deploy --config wrangler.public.json
 ```
 
 发布后检查首页、Explore、Host、静态资源、`/api/health` 以及匿名私有 API 的 401 响应。启用工作台需要生产 Clerk 配置、已审阅的 D1 绑定和单独授权的数据库初始化。
+
+## Explore 协议阅读页
+
+`app/services/explore-reader.ts` 的 `getExploreReader(slug, type)` 使用 App 档案共用的文档可用状态和安全来源，仅在目标文档唯一且允许展示时读取正文。两种协议共用 `DocumentLegalPage`。运行 `node apps/web/tests/explore-profile-states.mjs` 可在临时 Nuxt 副本验证档案、阅读权限、中文锚点、长文与移动导航。视觉和工程验收见 [Phase 5 报告](PUBLIC_SITE_PHASE_5_REPORT.md)。
+
+## 公共内容与分类
+
+`app/data/categories.ts` 通过相对符号链接只读复用工作区的 `apps/privacy-policy-dataset/config/categories.json`，并保留已有的 Design 示例分类。构建时需保留工作区目录结构。分类页与 Explore 共用 `ExploreDirectory` 和 `getExploreApps(query, category?)`。分类 URL 先限制结果集，再执行搜索、筛选、排序和分页。原有 Explore 查询地址继续有效。
+
+`app/data/changelog.ts` 保存已核实的 Git 开发记录。正式法律文本与私密支持渠道须经维护者确认。验收结果、索引策略和截图见 [Phase 7 报告](PUBLIC_SITE_PHASE_7_REPORT.md)。

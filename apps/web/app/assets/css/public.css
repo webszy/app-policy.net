@@ -327,7 +327,7 @@
 @media (min-width: 961px) { .public-site .reader-aside { top: 92px; } }
 .public-design.site-footer { --color-ink: #fff; --color-paper: var(--night); background: var(--night); border-top: 1px solid #333; color: white; }
 .public-design .footer-row { align-items: flex-start; padding-block: 56px 72px; }
-.public-design.site-footer nav { gap: clamp(44px, 9vw, 140px); color: #b6b6b6; }
+.public-design.site-footer nav { align-items: start; gap: clamp(44px, 9vw, 140px); color: #b6b6b6; }
 .public-design.site-footer nav div { display: grid; gap: 9px; }
 .public-design.site-footer nav p { color: white; margin-bottom: 5px; }
 @media (max-width: 1023px) { .public-design { --gutter: 32px; } }
