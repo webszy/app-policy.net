@@ -93,7 +93,7 @@ try {
     await releaseList
     await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'APP_UNAVAILABLE' }) })
   }, { times: 1 })
-  await page.getByRole('link', { name: 'Get Started' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Get Started' }).click()
   try { await page.getByText('Loading apps…').waitFor({ state: 'attached' }) }
   finally { resumeList() }
   await page.getByRole('alert').waitFor()

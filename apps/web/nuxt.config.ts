@@ -14,8 +14,12 @@ export default defineNuxtConfig({
       clerk: { publishableKey, signInUrl: '/sign-in', signUpUrl: '/sign-up', afterSignOutUrl: '/' },
     },
   },
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/public.css'],
   app: { head: { htmlAttrs: { lang: 'en' } } },
+  routeRules: {
+    '/dashboard': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/dashboard/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+  },
   devtools: { enabled: false },
   typescript: { strict: true },
   vite: { plugins: [tailwindcss()] },

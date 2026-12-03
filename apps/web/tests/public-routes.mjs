@@ -39,3 +39,64 @@ const editorRoute = `/dashboard/apps/${appId}/documents/${docId}`
 const redirect = await fetch(new URL(editorRoute, origin), { redirect: 'manual' })
 assert.equal(new URL(redirect.headers.get('location'), origin).searchParams.get('returnTo'), editorRoute)
 console.log('All seven document APIs require authentication. Editor sign-in preserves its destination.')
+
+const core = [
+  ['/', 'Privacy policies.', false],
+  ['/explore', 'Explore app policies', true],
+  ['/explore/fold-atlas', 'Fold Atlas', true],
+  ['/explore/fold-atlas/privacy-policy', 'Privacy Policy', true],
+  ['/explore/fold-atlas/terms-of-service', 'Terms of Service', true],
+  ['/host', 'Privacy policy hosting', false],
+]
+const otherPages = [
+  ['/about', 'About', false], ['/support', 'Support', false], ['/privacy', 'Site privacy notice', true],
+  ['/terms', 'Site terms of service', true], ['/changelog', 'Changelog', true],
+  ['/sign-in', 'Sign in', false], ['/sign-up', 'Create an account', false],
+]
+for (const [path, heading, noindex] of [...core, ...otherPages]) {
+  const response = await fetch(new URL(path, origin))
+  assert.equal(response.status, 200, path)
+  const html = await response.text()
+  const h1 = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi)
+  assert.equal(h1?.length, 1, path)
+  assert.ok(h1[0].includes(heading), path)
+  assert.ok(html.includes('aria-label="Breadcrumb"'), path)
+  assert.ok(html.includes(`href="https://app-policy.net${path}"`), path)
+  for (const key of ['name="description"', 'property="og:title"', 'property="og:url"', 'name="twitter:card"']) assert.ok(html.includes(key), `${path} ${key}`)
+  assert.equal(/<meta\b[^>]*name="robots"[^>]*noindex/i.test(html), noindex, path)
+}
+const privacyOnly = await (await fetch(new URL('/explore/meter-finch', origin))).text()
+assert.match(privacyOnly, /<title>Meter Finch — Privacy Policy \| app-policy<\/title>/)
+assert.doesNotMatch(privacyOnly, /href="\/explore\/meter-finch\/terms-of-service"/)
+const entries = new Set()
+for (const path of ['/explore', '/explore?page=2']) {
+  const html = await (await fetch(new URL(path, origin))).text()
+  for (const match of html.matchAll(/href="(\/explore\/[a-z0-9-]+)"/g)) entries.add(match[1])
+}
+assert.equal(entries.size, 8)
+for (const path of entries) {
+  const overview = await fetch(new URL(path, origin))
+  assert.equal(overview.status, 200, path)
+  const html = await overview.text()
+  for (const type of ['privacy-policy', 'terms-of-service']) {
+    const doc = `${path}/${type}`
+    const available = html.includes(`href="${doc}"`)
+    assert.equal((await fetch(new URL(doc, origin))).status, available ? 200 : 404, doc)
+  }
+}
+const sparseApp = await (await fetch(new URL('/explore/kiln-pocket', origin))).text()
+for (const field of ['Category', 'Store region', 'App identifier']) assert.ok(!sparseApp.includes(`<dt>${field}</dt>`), field)
+for (const path of [
+  '/explore/missing-app', '/explore/missing-app/privacy-policy', '/explore/fold-atlas/unknown',
+  '/explore/meter-finch/terms-of-service', '/explore/orbit-spool/privacy-policy',
+  '/clauses', '/analyze', '/pricing', '/explore/category/travel',
+]) {
+  const res = await fetch(new URL(path, origin), { redirect: 'manual' })
+  assert.equal(res.status, 404, path)
+}
+const map = await fetch(new URL('/sitemap.xml', origin))
+assert.equal(map.status, 200)
+assert.deepEqual([...((await map.text()).matchAll(/<loc>https:\/\/app-policy\.net([^<]*)<\/loc>/g))].map(match => match[1]), ['/', '/host', '/about', '/support'])
+assert.match(dashboard.headers.get('x-robots-tag') ?? '', /noindex/)
+assert.match(redirect.headers.get('x-robots-tag') ?? '', /noindex/)
+console.log('Six core page types, seven basic routes, eight app overviews and all document slots passed SSR, metadata, availability and index checks.')

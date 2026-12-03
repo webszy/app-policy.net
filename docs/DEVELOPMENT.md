@@ -28,6 +28,23 @@ Phase 1.2 的 `collector:agent --samples` 使用 `samples/phase-1.2/`，支持�
 | `drizzle/migrations/` | 版本化 SQL 和用于生成后续差异的 Drizzle 元数据 |
 | `tests/` | Node 测试、隔离 workerd/D1、对运行中服务的匿名冒烟检查 |
 
+## 公共网站与 Explore 案例库
+
+`app/layouts/public.vue` 与 `app/layouts/document.vue` 共用 `SiteShell`、Header 和 Footer。后者用于 `/explore/:appSlug/privacy-policy` 与 `/explore/:appSlug/terms-of-service`。原 `default.vue` 继续服务 Dashboard。`app/assets/css/public.css` 在公共站点容器设置配色、宽度和排版，两种主题随系统偏好切换。
+
+`app/services/explore.ts` 是公共案例的数据入口。`listExploreApps()` 提供卡片摘要，`listFeaturedApps()` 提供首页精选，`getExploreApp(slug)` 载入概览和文档元数据，`getExploreDocument(slug, type)` 按需读取单份正文。UI 契约在 `app/types/explore.ts`。当前实现从 `app/mocks/explore.ts` 将示例元数据和文档种类映射到该契约。`useExploreApp()` 和 `useExploreDocument()` 在 SSR 及站内导航时处理缺失资源。搜索、筛选与内存分页通过 `/explore` 的 `q`、`category`、`platform`、`region`、`document`、`page` 参数恢复。
+
+`usePublicSeo()` 统一生成 Canonical、Open Graph 与 Twitter 元数据。案例目录、App、正文以及待发布的基础页面带 `noindex`。`public/sitemap.xml` 显式列出首页、Host、About、Support。Dashboard 的 HTTP 响应另带 `X-Robots-Tag`。将来接入经授权的正式数据时，先完成字段与正文级公开审核，再更新索引策略和 Sitemap。
+
+启动 `pnpm dev` 或构建后启动 `pnpm preview`，在另一终端将下列端口换成该服务的本机端口。
+
+```sh
+node apps/web/tests/public-routes.mjs http://127.0.0.1:8787
+node apps/web/tests/explore-browser.mjs http://127.0.0.1:8787
+```
+
+第一条检查 SSR、可用文档、404、SEO 和匿名权限。第二条用 Chrome 检查目录筛选、刷新与历史、布局、主题和页内导航。已有工作台与编辑器测试仍使用 `pnpm test:ui` 的独立身份和 D1。
+
 ## 本地和远程 D1
 
 `DB` 来自 `event.context.cloudflare.env.DB`。开发服务与 CLI 均使用 `apps/web/.wrangler/state/` 内的本地数据库。应用的 `wrangler.jsonc` 省略远程 `database_id`。测试使用独立的临时 D1 实例。新增字段时先改 `apps/web/server/db/schema.ts`，生成并审阅 SQL 后再执行迁移。
@@ -80,3 +97,17 @@ Dashboard 列表使用 `GET /api/apps`，详情使用 `/api/apps/:id`。服务�
 | `tests/documents.test.mjs`、`tests/document-browser.mjs` | 隔离 D1、编辑器契约、Markdown 往返和浏览器并发场景 |
 
 浏览器测试把 `apps/web/tests/editor-contract.vue.fixture` 复制到临时应用内以验证组件契约。身份夹具也只存在于临时副本。使用 `APP_POLICY_UI_DEV=1 pnpm test:ui` 可对相同临时应用运行 Nuxt 开发模式浏览器测试。测试后在 `pnpm dev` 与 `pnpm preview` 上分别运行 `node apps/web/tests/public-routes.mjs http://127.0.0.1:PORT`。真实中文输入法验收需在目标系统实际完成候选选择、组合输入、撤销、保存和刷新。
+
+首页 `app/pages/index.vue` 组合 `app/components/home/` 中的七个区块。`public.css` 的 `.public-design` 提供首页与公共页眉、页脚使用的 DocAgent 色彩、字体和间距。首页区块样式由页面引入 `app/assets/css/home.css`。案例预览与详情页共用 Explore 数据服务和安全 Markdown 渲染器。[视觉基准及响应式验收](PUBLIC_SITE_PHASE_2_REPORT.md)
+
+## 发布公共官网
+
+当前官网使用 Worker `app-policy` 和根域名 `app-policy.net`。公共发布配置 `apps/web/wrangler.public.jsonc` 只绑定 Nuxt 静态资源；首次上线提供公共 SSR 页面，账户访问沿用项目的未配置提示。部署者在仓库根目录运行以下命令。发布前检查目标账户、同名 Worker 和域名归属。
+
+```sh
+pnpm build
+pnpm --filter @app-policy/web exec wrangler deploy --config wrangler.public.jsonc --dry-run
+pnpm --filter @app-policy/web exec wrangler deploy --config wrangler.public.jsonc
+```
+
+发布后检查首页、Explore、Host、静态资源、`/api/health` 以及匿名私有 API 的 401 响应。启用工作台需要生产 Clerk 配置、已审阅的 D1 绑定和单独授权的数据库初始化。

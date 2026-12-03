@@ -1,6 +1,8 @@
 # app-policy.net
 
-为独立开发者托管 App 法律文档。登录后在 `/dashboard` 打开 App，从 Documents 创建、编辑和管理私有 Markdown 草稿。支持自动保存、本地 Markdown 导入导出和三种主题预览。阶段验收见 [Phase 3 报告](docs/PHASE_3_REPORT.md)。
+`/explore` 提供可按平台、地区和文档类型筛选的 App 协议案例库。当前使用八个虚构 App 和原创 Markdown 示例。`/host` 介绍开发者工作台。登录后在 `/dashboard` 打开 App，从 Documents 创建、编辑和管理私有草稿，支持自动保存、本地 Markdown 导入导出和三种主题预览。协议发布与公开阅读地址处于规划阶段。
+
+[新版公共网站 Phase 1 验收](docs/PUBLIC_SITE_PHASE_1_REPORT.md) · [私有草稿工作台验收](docs/PHASE_3_REPORT.md)
 
 ## 本地开发
 
@@ -28,9 +30,10 @@ pnpm test:ui
 pnpm build
 pnpm preview
 node apps/web/tests/public-routes.mjs http://127.0.0.1:8787
+node apps/web/tests/explore-browser.mjs http://127.0.0.1:8787
 ```
 
-浏览器测试需要本地 Chrome，也可用 `CHROME_PATH` 指定可执行文件。最后一条命令在另一个终端执行。预览启用了 Clerk 的构建时，将服务端 Secret Key 配置在 `apps/web/.dev.vars`。
+浏览器测试需要本地 Chrome，也可用 `CHROME_PATH` 指定可执行文件。最后两条命令在另一个终端执行。将端口换成开发服务端口可复核 `pnpm dev`。预览启用了 Clerk 的构建时，将服务端 Secret Key 配置在 `apps/web/.dev.vars`。
 
 [App 管理 API](docs/APP_MANAGEMENT.md) · [开发与迁移](docs/DEVELOPMENT.md) · [代码审计](docs/CODEBASE_AUDIT.md) · [开发约定](AGENTS.md)
 
@@ -47,3 +50,7 @@ node apps/web/tests/public-routes.mjs http://127.0.0.1:8787
 `pnpm collector:budget` 查看当前 Codex 账户各相关窗口的剩余百分比和重置时间。`pnpm collector:agent --resume --until-remaining 30` 按原排名逐地区处理 US、CN 已取得的快照，每榜最多 100 个位置。官方 RSS 总榜的来源设备口径为 `unspecified`。默认安全缓冲为 5 个百分点，派发停止线为 35%。每次退出都保存运行报告和恢复位置。[正式采集与报告口径](apps/privacy-policy-dataset/AGENT_WORKFLOW.md#额度守卫与正式队列)
 
 采集器在每个地区结算后保存检查点。累计 10 个地区或 10 份新增去重正文即核对实际索引和额度。剩余 ≤30% 或额度未知时，隔离提交并推送本轮可分享的成果。[美中各榜采集进度](apps/privacy-policy-dataset/PROGRESS.md)
+
+[公共首页 Phase 2 视觉基准与截图](docs/PUBLIC_SITE_PHASE_2_REPORT.md)
+
+官网域名为 `app-policy.net`。公共页面通过独立的 Wrangler 配置发布，操作步骤见[发布公共官网](docs/DEVELOPMENT.md#发布公共官网)。
